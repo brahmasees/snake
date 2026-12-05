@@ -105,14 +105,24 @@ class SnakeEnv(gym.Env):
 
     def step(self, action):
         turn = CLOCKWISE[(CLOCKWISE.index(self.state.dir) + action - 1) % 4]
-        prev_score = self.state.score
+        prev_score, prev_dist = self.state.score, self._food_distance()
         self.state = step(self.state, turn)
         ate = self.state.score > prev_score
         self.since_food = 0 if ate else self.since_food + 1
-        reward = -1.0 if self.state.status == "dead" else 1.0 if ate else -0.001
-        terminated = self.state.status != "playing"
-        truncated = self.since_food > self.settings.width * self.settings.height
-        return self._obs(), reward, terminated, truncated, {"score": self.state.score}
+        # starving counts as death, otherwise circling forever is a safe way to dodge the -1
+        starved = self.since_food > self.settings.width * self.settings.height
+        if self.state.status == "dead" or starved:
+            reward = -1.0
+        elif ate:
+            reward = 1.0
+        else:
+            reward = 0.01 if self._food_distance() < prev_dist else -0.01
+        terminated = self.state.status != "playing" or starved
+        return self._obs(), reward, terminated, False, {"score": self.state.score}
+
+    def _food_distance(self):
+        hx, hy = self.state.snake[0]
+        return min((abs(fx - hx) + abs(fy - hy) for fx, fy in self.state.food), default=0)
 
     def _obs(self):
         # channels: head, body (fades toward the tail so the agent sees which cells free up first), food

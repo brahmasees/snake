@@ -4,3 +4,4 @@ pytest
 stable-baselines3
 torch
 onnx
+onnxscript

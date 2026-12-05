@@ -29,6 +29,20 @@ def test_matches_typescript_engine():
             assert as_dict(state) == expected, f"seed {case['seed']} diverged at step {i}"
 
 
+def test_observation_matches_game_encoder():
+    cases = json.loads(FIXTURE.read_text())
+    env = SnakeEnv()
+    for expected in json.loads((FIXTURE.parent / "observations.json").read_text()):
+        case = cases[expected["case"]]
+        s = case["settings"]
+        state = create_game(Settings(s["width"], s["height"], s["wrap"], s["foodCount"]), case["seed"])
+        for move in case["moves"][: expected["step"] + 1]:
+            state = step(state, move)
+        env.state = state
+        obs = env._obs().ravel()
+        assert [[int(i), float(obs[i])] for i in obs.nonzero()[0]] == expected["nonzero"]
+
+
 def test_env_follows_gymnasium_api():
     check_env(SnakeEnv(), skip_render_check=True)
 
@@ -39,7 +53,7 @@ def test_random_play_ends_and_rewards_eating():
     env.action_space.seed(0)
     for _ in range(10_000):
         _, reward, terminated, truncated, info = env.step(env.action_space.sample())
-        assert reward in (-1.0, 1.0, -0.001)
+        assert reward in (-1.0, 1.0, 0.01, -0.01)
         if terminated or truncated:
             break
-    assert terminated or truncated
+    assert terminated
