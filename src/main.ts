@@ -1,57 +1,84 @@
+import '@fontsource-variable/fredoka';
+import { playDie, playEat, toggleMute } from './audio';
 import { createGame, step, tickMs } from './core/game';
 import { settingsFor } from './core/modes';
-import type { Direction } from './core/types';
+import type { Direction, GameState } from './core/types';
 import { enqueue, keyToDirection } from './input/keyboard';
 import { startLoop } from './loop';
 import { createRenderer } from './render/renderer';
+import * as ui from './ui';
 
-const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
-const scoreEl = document.querySelector('#score')!;
-const overlay = document.querySelector<HTMLElement>('#overlay')!;
-const draw = createRenderer(canvas);
-const settings = settingsFor({ wrap: false, multiFood: false, speed: false });
+const START = 'Press an arrow key to start';
+const draw = createRenderer(ui.canvas);
 
-let state = createGame(settings, Date.now() | 0);
-let prev = state;
+let modes = ui.readModes();
+let best = 0;
+let bestAtStart = 0;
+let state: GameState;
+let prev: GameState;
 let queue: Direction[] = [];
 let started = false;
+let paused = false;
 
 function restart() {
-  state = prev = createGame(settings, Date.now() | 0);
+  modes = ui.readModes();
+  best = bestAtStart = ui.loadBest(modes);
+  state = prev = createGame(settingsFor(modes), Date.now() | 0);
   queue = [];
-  started = false;
-  scoreEl.textContent = '0';
-  overlay.textContent = 'Press an arrow key to start';
-  overlay.hidden = false;
+  started = paused = false;
+  ui.setScore(0, best);
+  ui.setWrap(modes.wrap);
+  ui.showMessage(START);
+}
+
+function togglePause() {
+  paused = !paused;
+  ui.showMessage(paused ? 'Paused' : null);
 }
 
 addEventListener('keydown', (e) => {
   const dir = keyToDirection(e.key);
-  if (dir && state.status === 'playing') {
+  const over = state.status !== 'playing';
+  if (e.key === 'm') toggleMute();
+  else if (dir && !over && !paused) {
     e.preventDefault();
     queue = enqueue(queue, state.dir, dir);
     started = true;
-    overlay.hidden = true;
-  } else if ((e.key === ' ' || e.key === 'Enter') && state.status !== 'playing') {
-    restart();
+    ui.showMessage(null);
+  } else if (over && (e.key === ' ' || e.key === 'Enter')) restart();
+  else if (started && !over && (e.key === ' ' || e.key === 'Escape')) {
+    e.preventDefault();
+    togglePause();
   }
 });
 
 function update() {
   prev = state;
-  if (!started || state.status !== 'playing') return;
   const [dir = state.dir, ...rest] = queue;
   queue = rest;
   state = step(state, dir);
-  scoreEl.textContent = String(state.score);
+
+  if (state.score > prev.score) {
+    playEat();
+    if (state.score > best) ui.saveBest(modes, (best = state.score));
+    ui.setScore(state.score, best);
+  }
   if (state.status !== 'playing') {
-    overlay.textContent = `${state.status === 'won' ? 'You win!' : 'Game over'}\nScore ${state.score}\n\nPress Space to play again`;
-    overlay.hidden = false;
+    const title = state.status === 'won' ? 'You win!' : 'Game over';
+    const record = state.score > bestAtStart ? '\nNew best!' : '';
+    if (state.status === 'dead') {
+      playDie();
+      ui.shake();
+    }
+    ui.showMessage(`${title}\nScore ${state.score}${record}\n\nPress Space to play again`);
   }
 }
 
+restart();
+ui.onModesChange(restart);
 startLoop(
   () => tickMs(state),
   update,
   (alpha) => draw(prev, state, alpha),
+  () => started && !paused && state.status === 'playing',
 );

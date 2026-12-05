@@ -3,17 +3,19 @@ export function startLoop(
   tickMs: () => number,
   update: () => void,
   render: (alpha: number) => void,
+  running: () => boolean,
 ) {
   let last = performance.now();
   let acc = 0;
   function frame(now: number) {
-    acc += Math.min(now - last, 250); // avoid a burst of ticks after the tab was hidden
+    // time only accumulates while running, so pausing freezes the animation mid-glide
+    if (running()) acc += Math.min(now - last, 250);
     last = now;
-    while (acc >= tickMs()) {
+    while (running() && acc >= tickMs()) {
       acc -= tickMs();
       update();
     }
-    render(acc / tickMs());
+    render(Math.min(acc / tickMs(), 1));
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

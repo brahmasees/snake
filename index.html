@@ -8,10 +8,22 @@
   </head>
   <body>
     <main>
-      <header><span id="score">0</span></header>
+      <header>
+        <span id="score">0</span>
+        <span id="best">Best 0</span>
+      </header>
       <div class="board">
         <canvas id="game"></canvas>
-        <div id="overlay">Press an arrow key to start</div>
+        <div id="overlay">
+          <p id="message"></p>
+          <fieldset class="modes">
+            <legend>Modes</legend>
+            <label><input type="checkbox" name="wrap" /> Wrap</label>
+            <label><input type="checkbox" name="multiFood" /> Multi-food</label>
+            <label><input type="checkbox" name="speed" /> Speed</label>
+          </fieldset>
+          <p class="hint">Arrows / WASD to move · Space to pause · M to mute</p>
+        </div>
       </div>
     </main>
     <script type="module" src="/src/main.ts"></script>
