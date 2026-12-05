@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', 'src-tauri'] },
+  { ignores: ['dist', 'src-tauri', 'agent'] },
   js.configs.recommended,
   tseslint.configs.recommended,
 );
