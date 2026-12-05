@@ -1,14 +1,14 @@
 import { random } from './rng';
 import type { Direction, GameState, ModeSettings, Vec } from './types';
 
-const DELTAS: Record<Direction, Vec> = {
+export const DELTAS: Record<Direction, Vec> = {
   up: { x: 0, y: -1 },
   down: { x: 0, y: 1 },
   left: { x: -1, y: 0 },
   right: { x: 1, y: 0 },
 };
 
-const OPPOSITE: Record<Direction, Direction> = {
+export const OPPOSITE: Record<Direction, Direction> = {
   up: 'down',
   down: 'up',
   left: 'right',
