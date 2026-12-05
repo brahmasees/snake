@@ -1,0 +1,45 @@
+import json
+from pathlib import Path
+
+from gymnasium.utils.env_checker import check_env
+
+from snake_env import Settings, SnakeEnv, create_game, step
+
+FIXTURE = Path(__file__).parents[2] / "tests" / "fixtures" / "parity.json"
+
+
+def as_dict(state):
+    cell = lambda c: {"x": c[0], "y": c[1]}
+    return {
+        "snake": [cell(c) for c in state.snake],
+        "dir": state.dir,
+        "food": [cell(c) for c in state.food],
+        "score": state.score,
+        "status": state.status,
+        "rng": state.rng,
+    }
+
+
+def test_matches_typescript_engine():
+    for case in json.loads(FIXTURE.read_text()):
+        s = case["settings"]
+        state = create_game(Settings(s["width"], s["height"], s["wrap"], s["foodCount"]), case["seed"])
+        for i, (move, expected) in enumerate(zip(case["moves"], case["states"])):
+            state = step(state, move)
+            assert as_dict(state) == expected, f"seed {case['seed']} diverged at step {i}"
+
+
+def test_env_follows_gymnasium_api():
+    check_env(SnakeEnv(), skip_render_check=True)
+
+
+def test_random_play_ends_and_rewards_eating():
+    env = SnakeEnv()
+    env.reset(seed=0)
+    env.action_space.seed(0)
+    for _ in range(10_000):
+        _, reward, terminated, truncated, info = env.step(env.action_space.sample())
+        assert reward in (-1.0, 1.0, -0.001)
+        if terminated or truncated:
+            break
+    assert terminated or truncated
