@@ -36,7 +36,7 @@ export function step(state: GameState, input: Direction): GameState {
   if (state.status !== 'playing') return state;
 
   const { width, height, wrap } = state.settings;
-  const dir = input === OPPOSITE[state.dir] ? state.dir : input;
+  const dir = input === OPPOSITE[state.dir] ? state.dir : input; // a 180 degree turn would bite the neck
   const d = DELTAS[dir];
   let head = { x: state.snake[0].x + d.x, y: state.snake[0].y + d.y };
 
@@ -64,6 +64,7 @@ export function step(state: GameState, input: Direction): GameState {
   return snake.length === width * height ? { ...next, status: 'won' } : next;
 }
 
+// speed mode: 2 ms faster per apple, floored at 95 ms because faster was unplayable in testing
 export function tickMs(state: GameState): number {
   return state.settings.speedRamp ? Math.max(95, 170 - state.score * 2) : 170;
 }

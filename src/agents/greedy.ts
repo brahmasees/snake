@@ -10,8 +10,7 @@ function neighbor(c: Vec, d: Direction, { width, height, wrap }: ModeSettings): 
   return n.x < 0 || n.y < 0 || n.x >= width || n.y >= height ? null : n;
 }
 
-// BFS from the head. Body segment i leaves its cell after (length - i) steps, so a cell is
-// walkable once we would arrive no earlier than that. Map order is BFS order.
+// time-aware BFS: body segment i frees its cell after (length - i) steps; Map order is BFS order
 function explore(state: GameState): Map<number, [number, Direction]> {
   const w = state.settings.width;
   const freeAt = new Map(state.snake.map((c, i) => [key(c, w), state.snake.length - i]));
@@ -46,6 +45,7 @@ function pathTo(state: GameState, goals: Vec[]): Direction[] | null {
   return path;
 }
 
+// a snake that can reach its tail can always follow its own body, so it is not trapped
 const canReachTail = (s: GameState) =>
   s.status === 'won' ||
   (s.status === 'playing' && pathTo(s, [s.snake[s.snake.length - 1]]) !== null);

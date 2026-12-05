@@ -49,5 +49,6 @@ if __name__ == "__main__":
         device="cpu",
         verbose=1,
     )
+    # save_freq counts calls across all 8 envs, so this saves every 500k game steps
     model.learn(args.steps, callback=CheckpointCallback(500_000 // 8, "models", "ppo"))
     model.save("models/ppo_snake")

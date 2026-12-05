@@ -28,6 +28,6 @@ export async function createNeural(url = '/models/snake.onnx') {
     const input = new ort.Tensor('float32', encode(state), [1, 3, h, w]);
     const logits = (await session.run({ obs: input })).logits.data as Float32Array;
     const action = logits.indexOf(Math.max(...logits)); // 0 left, 1 straight, 2 right
-    return CLOCKWISE[(CLOCKWISE.indexOf(state.dir) + action + 3) % 4];
+    return CLOCKWISE[(CLOCKWISE.indexOf(state.dir) + action + 3) % 4]; // (action - 1) mod 4
   };
 }

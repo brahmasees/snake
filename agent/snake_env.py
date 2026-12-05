@@ -29,6 +29,7 @@ class State:
     rng: int = 0
 
 
+# Python ints never overflow; these mimic JavaScript's 32-bit integer math so the RNG matches
 def _i32(x):
     return (x + 2**31) % 2**32 - 2**31
 

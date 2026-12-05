@@ -12,6 +12,7 @@ function near(p: Vec, ref: Vec, w: number, h: number): Vec {
   return { x: p.x + w * Math.round((ref.x - p.x) / w), y: p.y + h * Math.round((ref.y - p.y) / h) };
 }
 
+// mid-tick shape: interpolated head, then the previous body cells, then interpolated tail (keeps corners exact)
 function snakePath(prev: GameState, curr: GameState, alpha: number): Vec[] {
   const { width: w, height: h } = curr.settings;
   let points = curr.snake;
