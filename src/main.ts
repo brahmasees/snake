@@ -1,4 +1,5 @@
 import '@fontsource-variable/fredoka';
+import { createGreedy } from './agents/greedy';
 import { playDie, playEat, toggleMute } from './audio';
 import { createGame, step, tickMs } from './core/game';
 import { settingsFor } from './core/modes';
@@ -19,16 +20,21 @@ let prev: GameState;
 let queue: Direction[] = [];
 let started = false;
 let paused = false;
+let ai = false;
+let agent = createGreedy();
 
 function restart() {
   modes = ui.readModes();
+  ai = ui.readAi();
+  agent = createGreedy();
   best = bestAtStart = ui.loadBest(modes);
   state = prev = createGame(settingsFor(modes), Date.now() | 0);
   queue = [];
-  started = paused = false;
+  paused = false;
+  started = ai;
   ui.setScore(0, best);
   ui.setWrap(modes.wrap);
-  ui.showMessage(START);
+  ui.showMessage(ai ? null : START);
 }
 
 function togglePause() {
@@ -40,7 +46,7 @@ addEventListener('keydown', (e) => {
   const dir = keyToDirection(e.key);
   const over = state.status !== 'playing';
   if (e.key === 'm') toggleMute();
-  else if (dir && !over && !paused) {
+  else if (dir && !over && !paused && !ai) {
     e.preventDefault();
     queue = enqueue(queue, state.dir, dir);
     started = true;
@@ -54,18 +60,19 @@ addEventListener('keydown', (e) => {
 
 function update() {
   prev = state;
-  const [dir = state.dir, ...rest] = queue;
+  const [next = state.dir, ...rest] = queue;
   queue = rest;
-  state = step(state, dir);
+  state = step(state, ai ? agent(state) : next);
 
   if (state.score > prev.score) {
     playEat();
-    if (state.score > best) ui.saveBest(modes, (best = state.score));
+    // AI runs never count toward the player's best score
+    if (!ai && state.score > best) ui.saveBest(modes, (best = state.score));
     ui.setScore(state.score, best);
   }
   if (state.status !== 'playing') {
     const title = state.status === 'won' ? 'You win!' : 'Game over';
-    const record = state.score > bestAtStart ? '\nNew best!' : '';
+    const record = !ai && state.score > bestAtStart ? '\nNew best!' : '';
     if (state.status === 'dead') {
       playDie();
       ui.shake();

@@ -16,6 +16,8 @@ export function readModes(): ModeToggles {
   return { wrap: on('wrap'), multiFood: on('multiFood'), speed: on('speed') };
 }
 
+export const readAi = () => toggles.some((t) => t.name === 'ai' && t.checked);
+
 export function onModesChange(fn: () => void) {
   for (const t of toggles)
     t.addEventListener('change', () => {
