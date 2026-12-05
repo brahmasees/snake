@@ -36,6 +36,18 @@ function snakePath(prev: GameState, curr: GameState, alpha: number): Vec[] {
   return path;
 }
 
+// unit vector from the head toward the nearest food, so the pupils follow it
+function lookAt(head: Vec, food: Vec[]): Vec | undefined {
+  let best: Vec | undefined;
+  let bestLen = Infinity;
+  for (const f of food) {
+    const v = { x: f.x - head.x, y: f.y - head.y };
+    const len = Math.hypot(v.x, v.y);
+    if (len > 0.01 && len < bestLen) [best, bestLen] = [{ x: v.x / len, y: v.y / len }, len];
+  }
+  return best;
+}
+
 export function createRenderer(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')!;
 
@@ -78,7 +90,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     ctx.restore();
   }
 
-  function drawSnake(path: Vec[], dir: Vec, bulge: number, ox: number, oy: number) {
+  function drawSnake(path: Vec[], dir: Vec, look: Vec, bulge: number, ox: number, oy: number) {
     // one stroke for the whole body, so it reads as a single solid shape
     ctx.strokeStyle = ctx.fillStyle = theme.snake;
     ctx.lineWidth = 0.7;
@@ -100,7 +112,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       ctx.fill();
       ctx.fillStyle = theme.pupil;
       ctx.beginPath();
-      ctx.arc(ex + dir.x * 0.05, ey + dir.y * 0.05, 0.06, 0, Math.PI * 2);
+      ctx.arc(ex + look.x * 0.05, ey + look.y * 0.05, 0.06, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -116,8 +128,10 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     }
     const path = snakePath(prev, curr, alpha);
     const dir = DELTAS[curr.dir];
+    const look = lookAt(path[0], curr.food) ?? dir;
     const bulge = curr.score > prev.score ? 0.15 * Math.sin(alpha * Math.PI) : 0;
     const offsets = wrap ? [-1, 0, 1] : [0];
-    for (const ox of offsets) for (const oy of offsets) drawSnake(path, dir, bulge, ox * w, oy * h);
+    for (const ox of offsets)
+      for (const oy of offsets) drawSnake(path, dir, look, bulge, ox * w, oy * h);
   };
 }
