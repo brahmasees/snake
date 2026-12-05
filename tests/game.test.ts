@@ -103,8 +103,8 @@ describe('step', () => {
 
 describe('tickMs', () => {
   it('speeds up with score only in speed mode', () => {
-    expect(tickMs(game({ score: 10 }))).toBe(130);
-    expect(tickMs(game({ score: 10 }, { speedRamp: true }))).toBe(100);
-    expect(tickMs(game({ score: 100 }, { speedRamp: true }))).toBe(60);
+    expect(tickMs(game({ score: 10 }))).toBe(170);
+    expect(tickMs(game({ score: 10 }, { speedRamp: true }))).toBe(150);
+    expect(tickMs(game({ score: 100 }, { speedRamp: true }))).toBe(95);
   });
 });

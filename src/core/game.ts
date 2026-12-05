@@ -65,7 +65,7 @@ export function step(state: GameState, input: Direction): GameState {
 }
 
 export function tickMs(state: GameState): number {
-  return state.settings.speedRamp ? Math.max(60, 130 - state.score * 3) : 130;
+  return state.settings.speedRamp ? Math.max(95, 170 - state.score * 2) : 170;
 }
 
 // shortcut: scans every cell per spawn, fine for small boards, keep a free-cell set if boards grow large
