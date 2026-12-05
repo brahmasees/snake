@@ -9,6 +9,16 @@ npm install
 npm run dev
 ```
 
+## Build the macOS app
+
+Requires [Rust](https://rustup.rs).
+
+```sh
+npm run tauri build
+```
+
+The `.dmg` lands in `src-tauri/target/release/bundle/dmg/`. The app is not signed, so on first launch right-click it and choose **Open**. If the build stalls while styling the DMG window, run `CI=true npm run tauri build` to skip that step.
+
 ## License
 
 MIT
