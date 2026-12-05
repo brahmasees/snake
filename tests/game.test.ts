@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest';
+import { createGame, step, tickMs } from '../src/core/game';
+import { settingsFor } from '../src/core/modes';
+import { random } from '../src/core/rng';
+import type { GameState, ModeSettings } from '../src/core/types';
+
+const classic = settingsFor({ wrap: false, multiFood: false, speed: false });
+
+function game(overrides: Partial<GameState>, settings: Partial<ModeSettings> = {}): GameState {
+  return {
+    ...createGame({ ...classic, ...settings }, 1),
+    food: [{ x: 0, y: 0 }],
+    ...overrides,
+  };
+}
+
+const at = (x: number, y: number) => ({ x, y });
+
+describe('rng', () => {
+  it('is deterministic and in [0, 1)', () => {
+    const a = random(42);
+    expect(random(42)).toEqual(a);
+    expect(a.value).toBeGreaterThanOrEqual(0);
+    expect(a.value).toBeLessThan(1);
+  });
+});
+
+describe('createGame', () => {
+  it('starts a length 3 snake in the centre facing right', () => {
+    const g = createGame(classic, 1);
+    expect(g.snake).toEqual([at(8, 7), at(7, 7), at(6, 7)]);
+    expect(g.dir).toBe('right');
+    expect(g.food).toHaveLength(1);
+  });
+
+  it('is reproducible from a seed', () => {
+    expect(createGame(classic, 7)).toEqual(createGame(classic, 7));
+  });
+
+  it('spawns one food per foodCount', () => {
+    expect(createGame({ ...classic, foodCount: 5 }, 1).food).toHaveLength(5);
+  });
+});
+
+describe('step', () => {
+  it('moves the snake one cell', () => {
+    const g = step(game({}), 'right');
+    expect(g.snake).toEqual([at(9, 7), at(8, 7), at(7, 7)]);
+  });
+
+  it('ignores a 180 degree reversal', () => {
+    const g = step(game({}), 'left');
+    expect(g.dir).toBe('right');
+    expect(g.snake[0]).toEqual(at(9, 7));
+  });
+
+  it('dies on a wall', () => {
+    const g = step(game({ snake: [at(16, 7), at(15, 7), at(14, 7)] }), 'right');
+    expect(g.status).toBe('dead');
+  });
+
+  it('wraps around in wrap mode', () => {
+    const g = step(game({ snake: [at(16, 7), at(15, 7), at(14, 7)] }, { wrap: true }), 'right');
+    expect(g.status).toBe('playing');
+    expect(g.snake[0]).toEqual(at(0, 7));
+  });
+
+  it('dies when hitting its body', () => {
+    const snake = [at(5, 5), at(6, 5), at(6, 6), at(5, 6), at(4, 6)];
+    expect(step(game({ snake, dir: 'up' }), 'down').status).toBe('playing'); // reversal ignored
+    expect(step(game({ snake, dir: 'left' }), 'down').status).toBe('dead');
+  });
+
+  it('may move into the cell its tail is leaving', () => {
+    const snake = [at(5, 5), at(6, 5), at(6, 6), at(5, 6)];
+    const g = step(game({ snake, dir: 'left' }), 'down');
+    expect(g.status).toBe('playing');
+    expect(g.snake[0]).toEqual(at(5, 6));
+  });
+
+  it('grows, scores and respawns food off the snake when eating', () => {
+    const g = step(game({ food: [at(9, 7)] }), 'right');
+    expect(g.snake).toHaveLength(4);
+    expect(g.score).toBe(1);
+    expect(g.food).toHaveLength(1);
+    expect(g.snake.some((s) => s.x === g.food[0].x && s.y === g.food[0].y)).toBe(false);
+  });
+
+  it('wins when the board is full', () => {
+    const settings = { width: 2, height: 2 };
+    const g = step(
+      game({ snake: [at(0, 1), at(0, 0), at(1, 0)], dir: 'down', food: [at(1, 1)] }, settings),
+      'right',
+    );
+    expect(g.status).toBe('won');
+  });
+
+  it('does nothing once the game is over', () => {
+    const dead = game({ status: 'dead' });
+    expect(step(dead, 'up')).toBe(dead);
+  });
+});
+
+describe('tickMs', () => {
+  it('speeds up with score only in speed mode', () => {
+    expect(tickMs(game({ score: 10 }))).toBe(130);
+    expect(tickMs(game({ score: 10 }, { speedRamp: true }))).toBe(100);
+    expect(tickMs(game({ score: 100 }, { speedRamp: true }))).toBe(60);
+  });
+});
