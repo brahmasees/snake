@@ -1,0 +1,85 @@
+import { DELTAS, OPPOSITE, step } from '../core/game';
+import type { Direction, GameState, ModeSettings, Vec } from '../core/types';
+
+const DIRS = Object.keys(DELTAS) as Direction[];
+const key = (c: Vec, width: number) => c.y * width + c.x;
+
+function neighbor(c: Vec, d: Direction, { width, height, wrap }: ModeSettings): Vec | null {
+  const n = { x: c.x + DELTAS[d].x, y: c.y + DELTAS[d].y };
+  if (wrap) return { x: (n.x + width) % width, y: (n.y + height) % height };
+  return n.x < 0 || n.y < 0 || n.x >= width || n.y >= height ? null : n;
+}
+
+// BFS from the head. Body segment i leaves its cell after (length - i) steps, so a cell is
+// walkable once we would arrive no earlier than that. Map order is BFS order.
+function explore(state: GameState): Map<number, [number, Direction]> {
+  const w = state.settings.width;
+  const freeAt = new Map(state.snake.map((c, i) => [key(c, w), state.snake.length - i]));
+  const parents = new Map<number, [number, Direction]>();
+  const time = new Map([[key(state.snake[0], w), 0]]);
+  const queue = [state.snake[0]];
+  for (const c of queue)
+    for (const d of DIRS) {
+      const n = neighbor(c, d, state.settings);
+      if (!n || time.has(key(n, w))) continue;
+      const t = time.get(key(c, w))! + 1;
+      if ((freeAt.get(key(n, w)) ?? 0) > t) continue;
+      time.set(key(n, w), t);
+      parents.set(key(n, w), [key(c, w), d]);
+      queue.push(n);
+    }
+  return parents;
+}
+
+function pathTo(state: GameState, goals: Vec[]): Direction[] | null {
+  const w = state.settings.width;
+  const parents = explore(state);
+  const goalKeys = new Set(goals.map((g) => key(g, w)));
+  const target = [...parents.keys()].find((k) => goalKeys.has(k));
+  if (target === undefined) return null;
+  const path: Direction[] = [];
+  for (let k = target; k !== key(state.snake[0], w);) {
+    const [parent, d] = parents.get(k)!;
+    path.unshift(d);
+    k = parent;
+  }
+  return path;
+}
+
+const canReachTail = (s: GameState) =>
+  s.status === 'won' ||
+  (s.status === 'playing' && pathTo(s, [s.snake[s.snake.length - 1]]) !== null);
+
+function choose(state: GameState, hungry: boolean): Direction {
+  const toFood = pathTo(state, state.food);
+  if (toFood) {
+    let sim = state;
+    for (const d of toFood) sim = step(sim, d);
+    // when hungry, take the risk so a safe-but-endless loop cannot run forever
+    if (hungry || canReachTail(sim)) return toFood[0];
+  }
+  // no safe route to food: edge toward food while the tail stays reachable, else keep the most room
+  let best: Direction = state.dir;
+  let bestScore = -Infinity;
+  for (const d of DIRS) {
+    if (d === OPPOSITE[state.dir]) continue;
+    const next = step(state, d);
+    if (next.status === 'dead') continue;
+    const score = canReachTail(next)
+      ? 10000 - (pathTo(next, next.food)?.length ?? 1000)
+      : explore(next).size;
+    if (score > bestScore) [best, bestScore] = [d, score];
+  }
+  return best;
+}
+
+export function createGreedy() {
+  let lastScore = 0;
+  let sinceEat = 0;
+  return (state: GameState): Direction => {
+    sinceEat = state.score === lastScore ? sinceEat + 1 : 0;
+    lastScore = state.score;
+    const { width, height } = state.settings;
+    return choose(state, sinceEat > 2 * width * height);
+  };
+}
