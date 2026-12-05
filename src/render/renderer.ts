@@ -91,7 +91,15 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     ctx.restore();
   }
 
-  function drawSnake(path: Vec[], dir: Vec, look: Vec, bulge: number, ox: number, oy: number) {
+  function drawSnake(
+    path: Vec[],
+    dir: Vec,
+    look: Vec,
+    bulge: number,
+    mouth: number,
+    ox: number,
+    oy: number,
+  ) {
     // one stroke for the whole body, so it reads as a single solid shape
     ctx.strokeStyle = ctx.fillStyle = theme.snake;
     ctx.lineWidth = 0.7;
@@ -104,6 +112,14 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     ctx.beginPath();
     ctx.arc(hx, hy, 0.38 + bulge, 0, Math.PI * 2);
     ctx.fill();
+    if (mouth > 0) {
+      const a = Math.atan2(dir.y, dir.x);
+      ctx.fillStyle = theme.pupil;
+      ctx.beginPath();
+      ctx.moveTo(hx, hy);
+      ctx.arc(hx, hy, 0.38 + bulge, a - mouth * 0.5, a + mouth * 0.5);
+      ctx.fill();
+    }
     for (const side of [-1, 1]) {
       const ex = hx + dir.x * 0.12 - dir.y * side * 0.18;
       const ey = hy + dir.y * 0.12 + dir.x * side * 0.18;
@@ -130,9 +146,13 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     const path = snakePath(prev, curr, alpha);
     const dir = DELTAS[curr.dir];
     const look = lookAt(path[0], curr.food) ?? dir;
-    const bulge = curr.score > prev.score ? 0.15 * Math.sin(alpha * Math.PI) : 0;
+    const ate = curr.score > prev.score;
+    const bulge = ate ? 0.15 * Math.sin(alpha * Math.PI) : 0;
+    const dist = Math.min(...curr.food.map((f) => Math.hypot(f.x - path[0].x, f.y - path[0].y)));
+    // opens within 2 cells of food, snaps shut over the tick it eats
+    const mouth = ate ? 1 - alpha : Math.max(0, 1 - dist / 2);
     const offsets = wrap ? [-1, 0, 1] : [0];
     for (const ox of offsets)
-      for (const oy of offsets) drawSnake(path, dir, look, bulge, ox * w, oy * h);
+      for (const oy of offsets) drawSnake(path, dir, look, bulge, mouth, ox * w, oy * h);
   };
 }
