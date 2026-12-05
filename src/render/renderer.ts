@@ -79,19 +79,18 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   }
 
   function drawSnake(path: Vec[], dir: Vec, bulge: number, ox: number, oy: number) {
-    ctx.lineCap = 'round';
-    for (let i = path.length - 2; i >= 0; i--) {
-      const t = i / Math.max(path.length - 2, 1);
-      const [r, g, b] = theme.snakeHead.map((c, k) => Math.round(lerp(c, theme.snakeTail[k], t)));
-      ctx.strokeStyle = `rgb(${r} ${g} ${b})`;
-      ctx.lineWidth = lerp(0.78, 0.5, t) + (i === 0 ? bulge : 0);
-      ctx.beginPath();
-      ctx.moveTo(path[i].x + 0.5 + ox, path[i].y + 0.5 + oy);
-      ctx.lineTo(path[i + 1].x + 0.5 + ox, path[i + 1].y + 0.5 + oy);
-      ctx.stroke();
-    }
+    // one stroke for the whole body, so it reads as a single solid shape
+    ctx.strokeStyle = ctx.fillStyle = theme.snake;
+    ctx.lineWidth = 0.7;
+    ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (const p of path) ctx.lineTo(p.x + 0.5 + ox, p.y + 0.5 + oy);
+    ctx.stroke();
     const hx = path[0].x + 0.5 + ox;
     const hy = path[0].y + 0.5 + oy;
+    ctx.beginPath();
+    ctx.arc(hx, hy, 0.38 + bulge, 0, Math.PI * 2);
+    ctx.fill();
     for (const side of [-1, 1]) {
       const ex = hx + dir.x * 0.12 - dir.y * side * 0.18;
       const ey = hy + dir.y * 0.12 + dir.x * side * 0.18;
