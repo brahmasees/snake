@@ -1,0 +1,11 @@
+node_modules/
+dist/
+src-tauri/target/
+.venv/
+__pycache__/
+.DS_Store
+
+# local working notes
+progress.md
+CLAUDE.md
+.claude/
