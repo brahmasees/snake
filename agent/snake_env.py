@@ -110,8 +110,8 @@ class SnakeEnv(gym.Env):
         self.state = step(self.state, turn)
         ate = self.state.score > prev_score
         self.since_food = 0 if ate else self.since_food + 1
-        # starving counts as death, otherwise circling forever is a safe way to dodge the -1
-        starved = self.since_food > self.settings.width * self.settings.height
+        # starving counts as death so circling is not a safe dodge; a short limit keeps the penalty felt
+        starved = self.since_food > 100 + len(self.state.snake)
         if self.state.status == "dead" or starved:
             reward = -1.0
         elif ate:
