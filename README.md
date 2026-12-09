@@ -4,6 +4,10 @@ A smooth, modern take on the classic snake game, with combinable modes and two s
 
 ![The greedy AI playing](media/demo.gif)
 
+## Download
+
+Grab the `.dmg` from the [latest release](https://github.com/brahmasees/snake-game/releases/latest) (macOS, Apple Silicon). The app is not signed, so on first launch right-click it and choose **Open**.
+
 ## How to play
 
 Arrows or WASD to move, Esc to pause, M to mute. Pick **PLAY** to choose who plays (you, the greedy AI or the neural AI), or **MODES** to combine any of:
