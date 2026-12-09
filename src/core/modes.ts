@@ -9,12 +9,17 @@ export type ModeToggles = {
   poison?: boolean;
   portals?: boolean;
   dark?: boolean;
+  size?: Size;
 };
 
+export type Size = 'S' | 'M' | 'L';
+const BOARDS = { S: [11, 9], M: [17, 15], L: [25, 21] };
+
 export function settingsFor(modes: ModeToggles): ModeSettings {
+  const [width, height] = BOARDS[modes.size ?? 'M'];
   return {
-    width: 17,
-    height: 15,
+    width,
+    height,
     wrap: modes.wrap,
     foodCount: modes.multiFood ? 5 : 1,
     speedRamp: modes.speed,

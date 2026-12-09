@@ -59,4 +59,12 @@ describe('greedy agent', () => {
       expect(g.score).toBeGreaterThan(20);
     }
   });
+
+  it('plays small and large boards', { timeout: 30000 }, () => {
+    for (const size of ['S', 'L'] as const) {
+      const g = play({ wrap: false, multiFood: false, speed: false, size }, 0, 5000);
+      expect([g.settings.width, g.settings.height]).toEqual(size === 'S' ? [11, 9] : [25, 21]);
+      expect(g.score).toBeGreaterThan(20);
+    }
+  });
 });

@@ -1,5 +1,5 @@
 import { playMove, playPress } from './audio';
-import type { ModeToggles } from './core/modes';
+import type { ModeToggles, Size } from './core/modes';
 import type { Screen } from './screens';
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
@@ -8,6 +8,8 @@ const buttons = [...document.querySelectorAll<HTMLButtonElement>('button')];
 const result = $('#result');
 const record = $('#record');
 const neuralButton = $<HTMLButtonElement>('[data-player="neural"]');
+const sizeButton = $('[data-size]');
+const SIZES: Size[] = ['S', 'M', 'L'];
 
 export const canvas = $<HTMLCanvasElement>('#game');
 
@@ -24,6 +26,7 @@ export function readModes(): ModeToggles {
     poison: on('poison'),
     portals: on('portals'),
     dark: on('dark'),
+    size: sizeButton.dataset.size as Size,
   };
 }
 
@@ -62,12 +65,16 @@ export function onButton(fn: (b: HTMLButtonElement) => void) {
     b.addEventListener('pointerdown', playPress);
     b.addEventListener('click', (e) => {
       if (e.detail === 0) playPress(); // a keyboard press has no pointerdown
-      if (b.dataset.mode) {
-        b.classList.toggle('on');
+      if (b.dataset.mode) b.classList.toggle('on');
+      if (b.dataset.size) {
+        b.dataset.size = SIZES[(SIZES.indexOf(b.dataset.size as Size) + 1) % SIZES.length];
+        b.textContent = `SIZE: ${b.dataset.size}`;
+      }
+      if (b.dataset.mode || b.dataset.size) {
         // the neural agent only ever trained on Classic, so it sits out every mode but Speed
-        neuralButton.hidden = Object.entries(readModes()).some(
-          ([mode, on]) => on && mode !== 'speed',
-        );
+        const m = readModes();
+        neuralButton.hidden =
+          m.size !== 'M' || Object.entries(m).some(([mode, on]) => on === true && mode !== 'speed');
       }
       fn(b);
     });
@@ -88,7 +95,9 @@ export function shake() {
 // newer modes are appended only when on, so best scores saved before they existed still load
 const NEWER = ['walls', 'poison', 'portals', 'dark'] as const;
 const bestKey = (m: ModeToggles) =>
-  `best:${m.wrap}:${m.multiFood}:${m.speed}` + NEWER.map((k) => (m[k] ? `:${k}` : '')).join('');
+  `best:${m.wrap}:${m.multiFood}:${m.speed}` +
+  NEWER.map((k) => (m[k] ? `:${k}` : '')).join('') +
+  (m.size && m.size !== 'M' ? `:${m.size}` : '');
 export const loadBest = (m: ModeToggles) => Number(localStorage.getItem(bestKey(m))) || 0;
 export const saveBest = (m: ModeToggles, score: number) =>
   localStorage.setItem(bestKey(m), String(score));
