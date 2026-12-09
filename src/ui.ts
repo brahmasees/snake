@@ -8,8 +8,7 @@ const buttons = [...document.querySelectorAll<HTMLButtonElement>('button')];
 const result = $('#result');
 const record = $('#record');
 const neuralButton = $<HTMLButtonElement>('[data-player="neural"]');
-const sizeButton = $('[data-size]');
-const SIZES: Size[] = ['S', 'M', 'L'];
+const sizeButton = $('[data-action="sizes"]');
 
 export const canvas = $<HTMLCanvasElement>('#game');
 
@@ -26,7 +25,7 @@ export function readModes(): ModeToggles {
     poison: on('poison'),
     portals: on('portals'),
     dark: on('dark'),
-    size: sizeButton.dataset.size as Size,
+    size: buttons.find((b) => b.dataset.size && b.classList.contains('on'))!.dataset.size as Size,
   };
 }
 
@@ -67,8 +66,8 @@ export function onButton(fn: (b: HTMLButtonElement) => void) {
       if (e.detail === 0) playPress(); // a keyboard press has no pointerdown
       if (b.dataset.mode) b.classList.toggle('on');
       if (b.dataset.size) {
-        b.dataset.size = SIZES[(SIZES.indexOf(b.dataset.size as Size) + 1) % SIZES.length];
-        b.textContent = `SIZE: ${b.dataset.size}`;
+        for (const o of buttons) if (o.dataset.size) o.classList.toggle('on', o === b);
+        sizeButton.textContent = `SIZE: ${b.dataset.size}`;
       }
       if (b.dataset.mode || b.dataset.size) {
         // the neural agent only ever trained on Classic, so it sits out every mode but Speed

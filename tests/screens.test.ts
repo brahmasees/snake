@@ -7,6 +7,8 @@ it('follows the menu flow', () => {
   expect(next('players', 'start')).toBe('play');
   expect(next('players', 'esc')).toBe('title');
   expect(next('modes', 'esc')).toBe('title');
+  expect(next('modes', 'sizes')).toBe('sizes');
+  expect(next('sizes', 'esc')).toBe('modes');
   expect(next('play', 'esc')).toBe('paused');
   expect(next('paused', 'esc')).toBe('play');
   expect(next('paused', 'resume')).toBe('play');

@@ -59,6 +59,7 @@ canvas.shake {
 body[data-screen='title'] [data-for~='title'],
 body[data-screen='players'] [data-for~='players'],
 body[data-screen='modes'] [data-for~='modes'],
+body[data-screen='sizes'] [data-for~='sizes'],
 body[data-screen='paused'] [data-for~='paused'],
 body[data-screen='over'] [data-for~='over'] {
   opacity: 1;

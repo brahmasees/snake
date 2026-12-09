@@ -10,10 +10,10 @@
   <body data-screen="title">
     <div id="stage">
       <canvas id="game"></canvas>
-      <div class="dim blank" data-for="title players modes"></div>
+      <div class="dim blank" data-for="title players modes sizes"></div>
       <div class="dim" data-for="paused over"></div>
 
-      <div class="menu" data-for="title players modes">
+      <div class="menu" data-for="title players modes sizes">
         <h1>SNAKE</h1>
         <div class="rows">
           <div class="row" data-for="title">
@@ -34,7 +34,15 @@
             <button data-mode="poison"><span class="box"></span>POISON</button>
             <button data-mode="portals"><span class="box"></span>PORTALS</button>
             <button data-mode="dark"><span class="box"></span>DARK</button>
-            <button data-size="M">SIZE: M</button>
+            <button data-action="sizes">SIZE: M</button>
+            <div class="back"><button class="link" data-action="esc">ESC BACK</button></div>
+          </div>
+          <div class="row wide" data-for="sizes">
+            <button data-size="S" data-action="esc"><span class="box"></span>S 11×9</button>
+            <button data-size="M" data-action="esc" class="on">
+              <span class="box"></span>M 17×15
+            </button>
+            <button data-size="L" data-action="esc"><span class="box"></span>L 25×21</button>
             <div class="back"><button class="link" data-action="esc">ESC BACK</button></div>
           </div>
         </div>
