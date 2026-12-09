@@ -5,6 +5,7 @@ import { theme } from './theme';
 const STAGE = 800; // logical stage size; everything is laid out in these units
 const BOARD = { x: 60, y: 120, w: 680, h: 600 }; // the area the grid is fitted into
 const INSET = 1 / 16; // the body is 7/8 of a cell wide, inset this much on each side
+const NECK = 1 / 8; // the gap between head and body
 const HINT = 'ARROWS / WASD MOVE · ESC PAUSE · M MUTE';
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -97,8 +98,13 @@ export function createRenderer(canvas: HTMLCanvasElement) {
         Math.abs(a.y - b.y) + 1 - 2 * INSET,
       );
     }
-    // pupils: black squares on the white head, nudged toward the food
+    // a black gap just behind the head sets it apart from the body; it moves with the head
     ctx.fillStyle = theme.bg;
+    const back = 0.5 - INSET + NECK / 2;
+    const [gx, gy] = [segs[0].x + 0.5 + ox - dir.x * back, segs[0].y + 0.5 + oy - dir.y * back];
+    const [gw, gh] = dir.x ? [NECK, 1 - 2 * INSET] : [1 - 2 * INSET, NECK];
+    ctx.fillRect(gx - gw / 2, gy - gh / 2, gw, gh);
+    // pupils: black squares on the white head, nudged toward the food
     for (const side of [-1, 1]) {
       const ex = segs[0].x + 0.5 + ox + dir.x * 0.12 - dir.y * side * 0.2 + look.x * 0.06;
       const ey = segs[0].y + 0.5 + oy + dir.y * 0.12 + dir.x * side * 0.2 + look.y * 0.06;
@@ -125,10 +131,9 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     text(`BEST ${best}`, x0 + w * cell, y0 - 32, 24, 'right');
     text(HINT, STAGE / 2, y0 + h * cell + 52, 12, 'center');
 
-    // a solid border is a wall; a dashed one means the snake passes through
-    ctx.strokeStyle = theme.fg;
+    // a bright border is a wall; a dim one is an open edge the snake passes through
+    ctx.strokeStyle = wrap ? theme.edge : theme.fg;
     ctx.lineWidth = 4;
-    ctx.setLineDash(wrap ? [12, 12] : []);
     ctx.strokeRect(x0 - 2, y0 - 2, w * cell + 4, h * cell + 4);
 
     ctx.save();

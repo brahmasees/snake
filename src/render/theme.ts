@@ -3,5 +3,6 @@ export const theme = {
   bg: '#000',
   fg: '#fff',
   grid: '#1c1c1c',
+  edge: '#4a4a4a', // wrap-mode border
   food: '#ff3b30',
 };
