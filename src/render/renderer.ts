@@ -4,7 +4,7 @@ import { theme } from './theme';
 
 const STAGE = 800; // logical stage size; everything is laid out in these units
 const BOARD = { x: 60, y: 120, w: 680, h: 600 }; // the area the grid is fitted into
-const GAP = 1 / 16; // half the black gap between body squares, in cells
+const INSET = 1 / 16; // the body is 7/8 of a cell wide, inset this much on each side
 const HINT = 'ARROWS / WASD MOVE · ESC PAUSE · M MUTE';
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -18,24 +18,30 @@ function near(p: Vec, ref: Vec, w: number, h: number): Vec {
 }
 
 // mid-tick shape: the head glides out of the neck cell and the tail glides into the next cell,
-// while the body squares stay on the grid, so corners stay crisp in every frame
+// while the body cells stay on the grid, so corners stay crisp in every frame
 function segments(prev: GameState, curr: GameState, alpha: number): Vec[] {
   const { width: w, height: h } = curr.settings;
-  if (prev.snake === curr.snake) return curr.snake;
-  const n = prev.snake.length;
-  const head = near(curr.snake[0], prev.snake[0], w, h);
-  const tail = near(prev.snake[n - 2], prev.snake[n - 1], w, h);
-  const grew = curr.snake.length > n;
-  return [
-    { x: lerp(prev.snake[0].x, head.x, alpha), y: lerp(prev.snake[0].y, head.y, alpha) },
-    ...prev.snake.slice(0, -1),
-    grew
-      ? prev.snake[n - 1]
-      : {
-          x: lerp(prev.snake[n - 1].x, tail.x, alpha),
-          y: lerp(prev.snake[n - 1].y, tail.y, alpha),
-        },
-  ];
+  let points = curr.snake;
+  if (prev.snake !== curr.snake) {
+    const n = prev.snake.length;
+    const head = near(curr.snake[0], prev.snake[0], w, h);
+    const tail = near(prev.snake[n - 2], prev.snake[n - 1], w, h);
+    const grew = curr.snake.length > n;
+    points = [
+      { x: lerp(prev.snake[0].x, head.x, alpha), y: lerp(prev.snake[0].y, head.y, alpha) },
+      ...prev.snake.slice(0, -1),
+      grew
+        ? prev.snake[n - 1]
+        : {
+            x: lerp(prev.snake[n - 1].x, tail.x, alpha),
+            y: lerp(prev.snake[n - 1].y, tail.y, alpha),
+          },
+    ];
+  }
+  // keep neighbours adjacent across wrap edges, so the body never stretches over the whole board
+  const path = [points[0]];
+  for (const p of points.slice(1)) path.push(near(p, path[path.length - 1], w, h));
+  return path;
 }
 
 // unit vector from the head toward the nearest food, so the pupils follow it
@@ -80,8 +86,17 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   }
 
   function drawSnake(segs: Vec[], dir: Vec, look: Vec, ox: number, oy: number) {
+    // one rectangle spanning each pair of neighbours, so the body is a single solid band
     ctx.fillStyle = theme.fg;
-    for (const p of segs) ctx.fillRect(p.x + GAP + ox, p.y + GAP + oy, 1 - 2 * GAP, 1 - 2 * GAP);
+    for (const [i, a] of segs.entries()) {
+      const b = segs[i + 1] ?? a;
+      ctx.fillRect(
+        Math.min(a.x, b.x) + INSET + ox,
+        Math.min(a.y, b.y) + INSET + oy,
+        Math.abs(a.x - b.x) + 1 - 2 * INSET,
+        Math.abs(a.y - b.y) + 1 - 2 * INSET,
+      );
+    }
     // pupils: black squares on the white head, nudged toward the food
     ctx.fillStyle = theme.bg;
     for (const side of [-1, 1]) {
