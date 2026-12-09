@@ -58,16 +58,16 @@ function choose(state: GameState, hungry: boolean): Direction {
     // when hungry, take the risk so a safe-but-endless loop cannot run forever
     if (hungry || canReachTail(sim)) return toFood[0];
   }
-  // no safe route to food: edge toward food while the tail stays reachable, else keep the most room
+  // no safe route to food: chase the tail the long way round so the body shifts and frees the food, else keep the most room
   let best: Direction = state.dir;
   let bestScore = -Infinity;
   for (const d of DIRS) {
     if (d === OPPOSITE[state.dir]) continue;
     const next = step(state, d);
     if (next.status === 'dead') continue;
-    const score = canReachTail(next)
-      ? 10000 - (pathTo(next, next.food)?.length ?? 1000)
-      : explore(next).size;
+    const toTail =
+      next.status === 'playing' ? pathTo(next, [next.snake[next.snake.length - 1]]) : null;
+    const score = toTail ? 10000 + toTail.length : explore(next).size;
     if (score > bestScore) [best, bestScore] = [d, score];
   }
   return best;
