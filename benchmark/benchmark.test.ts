@@ -18,6 +18,7 @@ const MODES: Record<string, ModeToggles> = {
   Classic: { wrap: false, multiFood: false, speed: false },
   Wrap: { wrap: true, multiFood: false, speed: false },
   'Multi-food': { wrap: false, multiFood: true, speed: false },
+  Walls: { wrap: false, multiFood: false, speed: false, walls: true },
 };
 
 type Agent = (s: GameState) => Direction | Promise<Direction>;

@@ -20,18 +20,20 @@
             <button data-action="play">PLAY</button>
             <button data-action="modes">MODES</button>
           </div>
-          <div class="row" data-for="players">
+          <div class="row wide" data-for="players">
             <button data-player="you">YOU</button>
             <button data-player="greedy">GREEDY AI</button>
             <button data-player="neural">NEURAL AI</button>
+            <div class="back"><button class="link" data-action="esc">ESC BACK</button></div>
           </div>
-          <div class="row" data-for="modes">
+          <div class="row wide" data-for="modes">
             <button data-mode="wrap"><span class="box"></span>WRAP</button>
             <button data-mode="multiFood"><span class="box"></span>MULTI</button>
             <button data-mode="speed"><span class="box"></span>SPEED</button>
+            <button data-mode="walls"><span class="box"></span>WALLS</button>
+            <div class="back"><button class="link" data-action="esc">ESC BACK</button></div>
           </div>
         </div>
-        <button class="link" data-for="players modes" data-action="esc">ESC BACK</button>
       </div>
 
       <div class="menu" data-for="paused">

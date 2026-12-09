@@ -108,3 +108,37 @@ describe('tickMs', () => {
     expect(tickMs(game({ score: 100 }, { speedRamp: true }))).toBe(95);
   });
 });
+
+describe('walls mode', () => {
+  const walled = { walls: true };
+
+  it('dies on a wall', () => {
+    const g = game({ walls: [at(9, 7)] }, walled);
+    expect(step(g, 'right').status).toBe('dead');
+  });
+
+  it('adds one wall per apple, away from the head and off snake and food', () => {
+    let g = game({ food: [at(9, 7)] }, walled);
+    g = step(g, 'right');
+    expect(g.walls).toHaveLength(1);
+    const [w] = g.walls;
+    expect(Math.abs(w.x - g.snake[0].x) + Math.abs(w.y - g.snake[0].y)).toBeGreaterThan(2);
+    expect([...g.snake, ...g.food].some((c) => c.x === w.x && c.y === w.y)).toBe(false);
+  });
+
+  it('never walls off part of the board', () => {
+    // walls along column 2 except row 0: the last gap must stay open
+    const column = Array.from({ length: 14 }, (_, i) => at(2, i + 1));
+    let g = game({ food: [at(9, 7)], walls: column }, { ...walled, width: 17, height: 15 });
+    for (let seed = 0; seed < 20; seed++) {
+      const next = step({ ...g, rng: seed }, 'right');
+      expect(next.walls.some((c) => c.x === 2 && c.y === 0)).toBe(false);
+    }
+    g = step(g, 'right');
+    expect(g.walls).toHaveLength(15);
+  });
+
+  it('adds no walls when the mode is off', () => {
+    expect(step(game({ food: [at(9, 7)] }), 'right').walls).toEqual([]);
+  });
+});

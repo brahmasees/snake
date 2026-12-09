@@ -123,9 +123,10 @@ export function createRenderer(canvas: HTMLCanvasElement) {
 
     text(String(curr.score), x0, y0 - 32, 48, 'left');
     text(`BEST ${best}`, x0 + w * cell, y0 - 32, 24, 'right');
-    // active modes, shown only when on
-    const tags = [wrap && 'WRAP: ON', curr.settings.foodCount > 1 && 'MULTI: ON'];
-    text(tags.filter(Boolean).join(' \u00b7 '), STAGE / 2, y0 - 32, 12, 'center');
+    // active modes, shown only when on, on their own line above the score
+    const { foodCount, walls } = curr.settings;
+    const tags = [wrap && 'WRAP: ON', foodCount > 1 && 'MULTI: ON', walls && 'WALLS: ON'];
+    text(tags.filter(Boolean).join(' \u00b7 '), STAGE / 2, y0 - 96, 12, 'center');
     text(HINT, STAGE / 2, y0 + h * cell + 52, 12, 'center');
 
     // a bright border is a wall; a dim one is an open edge the snake passes through
@@ -140,6 +141,12 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     ctx.rect(0, 0, w, h);
     ctx.clip();
     drawGrid(w, h, cell);
+    ctx.fillStyle = theme.wall;
+    for (const c of curr.walls) {
+      const spawned = !prev.walls.some((p) => p.x === c.x && p.y === c.y);
+      const s = (1 - 2 * INSET) * (spawned ? popIn(alpha) : 1);
+      ctx.fillRect(c.x + 0.5 - s / 2, c.y + 0.5 - s / 2, s, s);
+    }
     ctx.fillStyle = theme.food;
     for (const f of curr.food) {
       const spawned = !prev.food.some((p) => p.x === f.x && p.y === f.y);

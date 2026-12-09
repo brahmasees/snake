@@ -29,4 +29,11 @@ describe('greedy agent', () => {
         20,
       );
   });
+
+  it('avoids walls', { timeout: 30000 }, () => {
+    for (const seed of [0, 1, 2]) {
+      const g = play({ wrap: false, multiFood: false, speed: false, walls: true }, seed, 5000);
+      expect(g.score).toBeGreaterThan(20);
+    }
+  });
 });

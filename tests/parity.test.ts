@@ -14,7 +14,7 @@ function record(modes: ModeToggles, seed: number, mover: 'greedy' | 'random') {
   let state = createGame(settingsFor(modes), seed);
   let moveRng = seed;
   const moves: Direction[] = [];
-  const states: Omit<GameState, 'settings'>[] = [];
+  const states: Omit<GameState, 'settings' | 'walls'>[] = [];
   for (let i = 0; i < 150 && state.status === 'playing'; i++) {
     const r = random(moveRng);
     moveRng = r.rng;
@@ -42,7 +42,7 @@ it('matches the parity fixture', async () => {
 it('matches the observation fixture', async () => {
   const observations = [0, 1].flatMap((c) =>
     [0, 60, cases[c].states.length - 1].map((i) => {
-      const obs = encode({ ...cases[c].states[i], settings: cases[c].settings });
+      const obs = encode({ ...cases[c].states[i], settings: cases[c].settings, walls: [] });
       return { case: c, step: i, nonzero: [...obs.entries()].filter(([, v]) => v !== 0) };
     }),
   );

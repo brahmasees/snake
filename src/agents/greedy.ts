@@ -14,6 +14,7 @@ function neighbor(c: Vec, d: Direction, { width, height, wrap }: ModeSettings): 
 function explore(state: GameState): Map<number, [number, Direction]> {
   const w = state.settings.width;
   const freeAt = new Map(state.snake.map((c, i) => [key(c, w), state.snake.length - i]));
+  for (const c of state.walls) freeAt.set(key(c, w), Infinity); // walls never free up
   const parents = new Map<number, [number, Direction]>();
   const time = new Map([[key(state.snake[0], w), 0]]);
   const queue = [state.snake[0]];

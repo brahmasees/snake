@@ -26,6 +26,7 @@ export function createGame(settings: ModeSettings, seed: number): GameState {
     snake,
     dir: 'right',
     food: [],
+    walls: [],
     score: 0,
     status: 'playing',
     rng: seed,
@@ -46,6 +47,8 @@ export function step(state: GameState, input: Direction): GameState {
     return { ...state, dir, status: 'dead' };
   }
 
+  if (state.walls.some((c) => sameCell(c, head))) return { ...state, dir, status: 'dead' };
+
   const ate = state.food.some((f) => sameCell(f, head));
   // the tail moves away this tick unless we grow, so its cell is safe to enter
   const body = ate ? state.snake : state.snake.slice(0, -1);
@@ -54,14 +57,12 @@ export function step(state: GameState, input: Direction): GameState {
   const snake = [head, ...body];
   if (!ate) return { ...state, dir, snake };
 
+  const grown = { ...state, dir, snake, score: state.score + 1 };
   const next = spawnFood({
-    ...state,
-    dir,
-    snake,
+    ...(state.settings.walls ? spawnWall(grown) : grown),
     food: state.food.filter((f) => !sameCell(f, head)),
-    score: state.score + 1,
   });
-  return snake.length === width * height ? { ...next, status: 'won' } : next;
+  return snake.length + next.walls.length === width * height ? { ...next, status: 'won' } : next;
 }
 
 // speed mode: 2 ms faster per apple, floored at 95 ms because faster was unplayable in testing
@@ -74,7 +75,9 @@ function spawnFood(state: GameState): GameState {
   let { rng } = state;
   const food = [...state.food];
   const taken = (c: Vec) =>
-    state.snake.some((s) => sameCell(s, c)) || food.some((f) => sameCell(f, c));
+    state.snake.some((s) => sameCell(s, c)) ||
+    food.some((f) => sameCell(f, c)) ||
+    state.walls.some((w) => sameCell(w, c));
   while (food.length < state.settings.foodCount) {
     const empty: Vec[] = [];
     for (let y = 0; y < state.settings.height; y++)
@@ -85,4 +88,49 @@ function spawnFood(state: GameState): GameState {
     food.push(empty[Math.floor(r.value * empty.length)]);
   }
   return { ...state, food, rng };
+}
+
+// open cells (everything but walls) all reachable from one another, so no apple can be walled off
+function connected(width: number, height: number, walls: Vec[]): boolean {
+  const blocked = new Set(walls.map((c) => c.y * width + c.x));
+  const start = [...Array(width * height).keys()].find((k) => !blocked.has(k));
+  if (start === undefined) return true;
+  const seen = new Set([start]);
+  for (const k of seen) {
+    const [x, y] = [k % width, Math.floor(k / width)];
+    for (const [nx, ny] of [
+      [x + 1, y],
+      [x - 1, y],
+      [x, y + 1],
+      [x, y - 1],
+    ]) {
+      const n = ny * width + nx;
+      if (nx >= 0 && ny >= 0 && nx < width && ny < height && !blocked.has(n)) seen.add(n);
+    }
+  }
+  return seen.size + blocked.size === width * height;
+}
+
+// walls mode: one new wall per apple, up to 1/8 of the board, never within 2 cells of the head
+function spawnWall(state: GameState): GameState {
+  const { width, height } = state.settings;
+  if (state.walls.length >= Math.floor((width * height) / 8)) return state;
+  const head = state.snake[0];
+  const free: Vec[] = [];
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const c = { x, y };
+      const nearHead = Math.abs(x - head.x) + Math.abs(y - head.y) <= 2;
+      const taken = [...state.snake, ...state.food, ...state.walls].some((t) => sameCell(t, c));
+      if (!nearHead && !taken) free.push(c);
+    }
+  let { rng } = state;
+  while (free.length > 0) {
+    const r = random(rng);
+    rng = r.rng;
+    const [wall] = free.splice(Math.floor(r.value * free.length), 1);
+    const walls = [...state.walls, wall];
+    if (connected(width, height, walls)) return { ...state, walls, rng };
+  }
+  return { ...state, rng };
 }

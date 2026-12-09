@@ -4,5 +4,6 @@ export const theme = {
   fg: '#fff',
   grid: '#1c1c1c',
   edge: '#4a4a4a', // wrap-mode border
+  wall: '#6b6b6b',
   food: '#ff3b30',
 };

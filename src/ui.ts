@@ -16,7 +16,7 @@ export type Player = 'you' | 'greedy' | 'neural';
 export function readModes(): ModeToggles {
   const on = (mode: string) =>
     buttons.some((b) => b.dataset.mode === mode && b.classList.contains('on'));
-  return { wrap: on('wrap'), multiFood: on('multiFood'), speed: on('speed') };
+  return { wrap: on('wrap'), multiFood: on('multiFood'), speed: on('speed'), walls: on('walls') };
 }
 
 // a button is on screen when every group around it lists the screen in its data-for
@@ -56,9 +56,9 @@ export function onButton(fn: (b: HTMLButtonElement) => void) {
       if (e.detail === 0) playPress(); // a keyboard press has no pointerdown
       if (b.dataset.mode) {
         b.classList.toggle('on');
-        // the neural agent only ever trained on Classic, so it sits out Wrap and Multi-food
-        const { wrap, multiFood } = readModes();
-        neuralButton.hidden = wrap || multiFood;
+        // the neural agent only ever trained on Classic, so it sits out every mode but Speed
+        const { wrap, multiFood, walls } = readModes();
+        neuralButton.hidden = wrap || multiFood || !!walls;
       }
       fn(b);
     });
@@ -76,7 +76,9 @@ export function shake() {
   canvas.classList.add('shake');
 }
 
-const bestKey = (m: ModeToggles) => `best:${m.wrap}:${m.multiFood}:${m.speed}`;
+// newer modes are appended only when on, so best scores saved before they existed still load
+const bestKey = (m: ModeToggles) =>
+  `best:${m.wrap}:${m.multiFood}:${m.speed}${m.walls ? ':walls' : ''}`;
 export const loadBest = (m: ModeToggles) => Number(localStorage.getItem(bestKey(m))) || 0;
 export const saveBest = (m: ModeToggles, score: number) =>
   localStorage.setItem(bestKey(m), String(score));
