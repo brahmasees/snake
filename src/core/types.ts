@@ -10,6 +10,7 @@ export type ModeSettings = {
   speedRamp: boolean;
   walls: boolean;
   poison: boolean;
+  portals: boolean;
 };
 
 export type GameState = {
@@ -19,6 +20,7 @@ export type GameState = {
   food: Vec[];
   walls: Vec[];
   poison: Vec[];
+  portals: Vec[]; // empty or a linked pair
   score: number;
   status: 'playing' | 'dead' | 'won';
   rng: number;

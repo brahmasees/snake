@@ -7,6 +7,7 @@ export type ModeToggles = {
   speed: boolean;
   walls?: boolean;
   poison?: boolean;
+  portals?: boolean;
 };
 
 export function settingsFor(modes: ModeToggles): ModeSettings {
@@ -18,5 +19,6 @@ export function settingsFor(modes: ModeToggles): ModeSettings {
     speedRamp: modes.speed,
     walls: modes.walls ?? false,
     poison: modes.poison ?? false,
+    portals: modes.portals ?? false,
   };
 }

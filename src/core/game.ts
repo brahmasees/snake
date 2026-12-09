@@ -21,18 +21,21 @@ export function createGame(settings: ModeSettings, seed: number): GameState {
   const cx = Math.floor(settings.width / 2);
   const cy = Math.floor(settings.height / 2);
   const snake = [0, 1, 2].map((i) => ({ x: cx - i, y: cy }));
-  return spawnPoison(
-    spawnFood({
-      settings,
-      snake,
-      dir: 'right',
-      food: [],
-      walls: [],
-      poison: [],
-      score: 0,
-      status: 'playing',
-      rng: seed,
-    }),
+  return spawnPortals(
+    spawnPoison(
+      spawnFood({
+        settings,
+        snake,
+        dir: 'right',
+        food: [],
+        walls: [],
+        poison: [],
+        portals: [],
+        score: 0,
+        status: 'playing',
+        rng: seed,
+      }),
+    ),
   );
 }
 
@@ -49,6 +52,10 @@ export function step(state: GameState, input: Direction): GameState {
   } else if (head.x < 0 || head.y < 0 || head.x >= width || head.y >= height) {
     return { ...state, dir, status: 'dead' };
   }
+
+  // portals: stepping onto one comes out of the other, still heading the same way
+  const portal = state.portals.findIndex((p) => sameCell(p, head));
+  if (portal >= 0) head = state.portals[1 - portal];
 
   if (state.walls.some((c) => sameCell(c, head))) return { ...state, dir, status: 'dead' };
 
@@ -71,7 +78,8 @@ export function step(state: GameState, input: Direction): GameState {
     ...(state.settings.walls ? spawnWall(grown) : grown),
     food: state.food.filter((f) => !sameCell(f, head)),
   });
-  const next = spawnPoison({ ...fed, poison: [] }); // the poison follows the new apple
+  // the poison follows the new apple and the portals move somewhere new
+  const next = spawnPortals(spawnPoison({ ...fed, poison: [] }));
   return snake.length + next.walls.length === width * height ? { ...next, status: 'won' } : next;
 }
 
@@ -88,7 +96,8 @@ function spawnFood(state: GameState): GameState {
     state.snake.some((s) => sameCell(s, c)) ||
     food.some((f) => sameCell(f, c)) ||
     state.walls.some((w) => sameCell(w, c)) ||
-    state.poison.some((p) => sameCell(p, c));
+    state.poison.some((p) => sameCell(p, c)) ||
+    state.portals.some((p) => sameCell(p, c));
   while (food.length < state.settings.foodCount) {
     const empty: Vec[] = [];
     for (let y = 0; y < state.settings.height; y++)
@@ -172,4 +181,31 @@ function spawnPoison(state: GameState): GameState {
   if (spots.length === 0) return state;
   const r = random(state.rng);
   return { ...state, poison: [spots[Math.floor(r.value * spots.length)]], rng: r.rng };
+}
+
+// portals mode: a linked pair on free cells, away from the head and at least 4 cells apart
+function spawnPortals(state: GameState): GameState {
+  const { width, height, wrap, portals } = state.settings;
+  if (!portals) return state;
+  const gap = (a: Vec, b: Vec) => {
+    const [dx, dy] = [Math.abs(a.x - b.x), Math.abs(a.y - b.y)];
+    return wrap ? Math.min(dx, width - dx) + Math.min(dy, height - dy) : dx + dy;
+  };
+  const taken = [...state.snake, ...state.food, ...state.walls, ...state.poison];
+  const free: Vec[] = [];
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const c = { x, y };
+      if (gap(c, state.snake[0]) > 2 && !taken.some((t) => sameCell(t, c))) free.push(c);
+    }
+  let { rng } = state;
+  const pick = (cells: Vec[]) => {
+    const r = random(rng);
+    rng = r.rng;
+    return cells[Math.floor(r.value * cells.length)];
+  };
+  if (free.length === 0) return { ...state, portals: [] };
+  const a = pick(free);
+  const far = free.filter((c) => gap(a, c) >= 4);
+  return { ...state, portals: far.length > 0 ? [a, pick(far)] : [], rng };
 }

@@ -22,6 +22,7 @@ export function readModes(): ModeToggles {
     speed: on('speed'),
     walls: on('walls'),
     poison: on('poison'),
+    portals: on('portals'),
   };
 }
 
@@ -63,8 +64,9 @@ export function onButton(fn: (b: HTMLButtonElement) => void) {
       if (b.dataset.mode) {
         b.classList.toggle('on');
         // the neural agent only ever trained on Classic, so it sits out every mode but Speed
-        const { wrap, multiFood, walls, poison } = readModes();
-        neuralButton.hidden = wrap || multiFood || !!walls || !!poison;
+        neuralButton.hidden = Object.entries(readModes()).some(
+          ([mode, on]) => on && mode !== 'speed',
+        );
       }
       fn(b);
     });
@@ -83,8 +85,9 @@ export function shake() {
 }
 
 // newer modes are appended only when on, so best scores saved before they existed still load
+const NEWER = ['walls', 'poison', 'portals'] as const;
 const bestKey = (m: ModeToggles) =>
-  `best:${m.wrap}:${m.multiFood}:${m.speed}${m.walls ? ':walls' : ''}${m.poison ? ':poison' : ''}`;
+  `best:${m.wrap}:${m.multiFood}:${m.speed}` + NEWER.map((k) => (m[k] ? `:${k}` : '')).join('');
 export const loadBest = (m: ModeToggles) => Number(localStorage.getItem(bestKey(m))) || 0;
 export const saveBest = (m: ModeToggles, score: number) =>
   localStorage.setItem(bestKey(m), String(score));

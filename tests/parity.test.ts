@@ -14,7 +14,7 @@ function record(modes: ModeToggles, seed: number, mover: 'greedy' | 'random') {
   let state = createGame(settingsFor(modes), seed);
   let moveRng = seed;
   const moves: Direction[] = [];
-  const states: Omit<GameState, 'settings' | 'walls' | 'poison'>[] = [];
+  const states: Omit<GameState, 'settings' | 'walls' | 'poison' | 'portals'>[] = [];
   for (let i = 0; i < 150 && state.status === 'playing'; i++) {
     const r = random(moveRng);
     moveRng = r.rng;
@@ -47,6 +47,7 @@ it('matches the observation fixture', async () => {
         settings: cases[c].settings,
         walls: [],
         poison: [],
+        portals: [],
       });
       return { case: c, step: i, nonzero: [...obs.entries()].filter(([, v]) => v !== 0) };
     }),

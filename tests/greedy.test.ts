@@ -52,4 +52,11 @@ describe('greedy agent', () => {
       expect(state.score).toBeGreaterThan(20);
     }
   });
+
+  it('plays through portals', { timeout: 30000 }, () => {
+    for (const seed of [0, 1, 2]) {
+      const g = play({ wrap: false, multiFood: false, speed: false, portals: true }, seed, 5000);
+      expect(g.score).toBeGreaterThan(20);
+    }
+  });
 });

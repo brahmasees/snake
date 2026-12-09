@@ -17,20 +17,28 @@ function near(p: Vec, ref: Vec, w: number, h: number): Vec {
   return { x: p.x + w * Math.round((ref.x - p.x) / w), y: p.y + h * Math.round((ref.y - p.y) / h) };
 }
 
+// more than one cell apart: the two sides of a portal jump
+const apart = (a: Vec, b: Vec) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) > 1.001;
+
 // mid-tick shape: the head glides out of the neck cell and the tail glides into the next cell,
 // while the body cells stay on the grid, so corners stay crisp in every frame
 function segments(prev: GameState, curr: GameState, alpha: number): Vec[] {
-  const { width: w, height: h } = curr.settings;
+  const { width: w, height: h, wrap } = curr.settings;
+  // only wrap mode has edges to stitch; elsewhere a long jump is a portal and must stay put
+  const stitch = (p: Vec, ref: Vec) => (wrap ? near(p, ref, w, h) : p);
   let points = curr.snake;
   if (prev.snake !== curr.snake) {
     const n = prev.snake.length;
-    const head = near(curr.snake[0], prev.snake[0], w, h);
-    const tail = near(prev.snake[n - 2], prev.snake[n - 1], w, h);
+    const head = stitch(curr.snake[0], prev.snake[0]);
+    const tail = stitch(prev.snake[n - 2], prev.snake[n - 1]);
     const grew = curr.snake.length > n;
+    // after a portal jump the head glides out of the exit instead of streaking across the board
+    const d = DELTAS[curr.dir];
+    const from = apart(head, prev.snake[0]) ? { x: head.x - d.x, y: head.y - d.y } : prev.snake[0];
     points = [
-      { x: lerp(prev.snake[0].x, head.x, alpha), y: lerp(prev.snake[0].y, head.y, alpha) },
+      { x: lerp(from.x, head.x, alpha), y: lerp(from.y, head.y, alpha) },
       ...prev.snake.slice(0, -1),
-      grew
+      grew || apart(tail, prev.snake[n - 1])
         ? prev.snake[n - 1]
         : {
             x: lerp(prev.snake[n - 1].x, tail.x, alpha),
@@ -40,7 +48,7 @@ function segments(prev: GameState, curr: GameState, alpha: number): Vec[] {
   }
   // keep neighbours adjacent across wrap edges, so the body never stretches over the whole board
   const path = [points[0]];
-  for (const p of points.slice(1)) path.push(near(p, path[path.length - 1], w, h));
+  for (const p of points.slice(1)) path.push(stitch(p, path[path.length - 1]));
   return path;
 }
 
@@ -86,10 +94,12 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   }
 
   function drawSnake(segs: Vec[], dir: Vec, look: Vec, ox: number, oy: number) {
-    // one rectangle spanning each pair of neighbours, so the body is a single solid band
+    // one rectangle spanning each pair of neighbours, so the body is a single solid band,
+    // broken only where it passes through a portal
     ctx.fillStyle = theme.fg;
     for (const [i, a] of segs.entries()) {
-      const b = segs[i + 1] ?? a;
+      const next = segs[i + 1];
+      const b = next && !apart(a, next) ? next : a;
       ctx.fillRect(
         Math.min(a.x, b.x) + INSET + ox,
         Math.min(a.y, b.y) + INSET + oy,
@@ -124,12 +134,13 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     text(String(curr.score), x0, y0 - 32, 48, 'left');
     text(`BEST ${best}`, x0 + w * cell, y0 - 32, 24, 'right');
     // active modes, shown only when on, on their own line above the score
-    const { foodCount, walls, poison } = curr.settings;
+    const { foodCount, walls, poison, portals } = curr.settings;
     const tags = [
       wrap && 'WRAP: ON',
       foodCount > 1 && 'MULTI: ON',
       walls && 'WALLS: ON',
       poison && 'POISON: ON',
+      portals && 'PORTALS: ON',
     ];
     text(tags.filter(Boolean).join(' \u00b7 '), STAGE / 2, y0 - 96, 12, 'center');
     text(HINT, STAGE / 2, y0 + h * cell + 52, 12, 'center');
@@ -151,6 +162,14 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       const spawned = !prev.walls.some((p) => p.x === c.x && p.y === c.y);
       const s = (1 - 2 * INSET) * (spawned ? popIn(alpha) : 1);
       ctx.fillRect(c.x + 0.5 - s / 2, c.y + 0.5 - s / 2, s, s);
+    }
+    // portals: a matching pair of hollow white squares
+    ctx.strokeStyle = theme.fg;
+    ctx.lineWidth = 0.1;
+    for (const p of curr.portals) {
+      const spawned = !prev.portals.some((q) => q.x === p.x && q.y === p.y);
+      const s = 0.75 * (spawned ? popIn(alpha) : 1) - 0.1;
+      ctx.strokeRect(p.x + 0.5 - s / 2, p.y + 0.5 - s / 2, s, s);
     }
     // poison: a hollow apple, so it reads as "not food" at a glance
     ctx.strokeStyle = theme.food;

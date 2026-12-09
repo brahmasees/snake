@@ -1,13 +1,17 @@
 import { DELTAS, OPPOSITE, step } from '../core/game';
-import type { Direction, GameState, ModeSettings, Vec } from '../core/types';
+import type { Direction, GameState, Vec } from '../core/types';
 
 const DIRS = Object.keys(DELTAS) as Direction[];
 const key = (c: Vec, width: number) => c.y * width + c.x;
 
-function neighbor(c: Vec, d: Direction, { width, height, wrap }: ModeSettings): Vec | null {
-  const n = { x: c.x + DELTAS[d].x, y: c.y + DELTAS[d].y };
-  if (wrap) return { x: (n.x + width) % width, y: (n.y + height) % height };
-  return n.x < 0 || n.y < 0 || n.x >= width || n.y >= height ? null : n;
+function neighbor(c: Vec, d: Direction, state: GameState): Vec | null {
+  const { width, height, wrap } = state.settings;
+  let n: Vec | null = { x: c.x + DELTAS[d].x, y: c.y + DELTAS[d].y };
+  if (wrap) n = { x: (n.x + width) % width, y: (n.y + height) % height };
+  else if (n.x < 0 || n.y < 0 || n.x >= width || n.y >= height) return null;
+  // stepping onto a portal lands on its partner, exactly like step() in the engine
+  const i = state.portals.findIndex((p) => p.x === n!.x && p.y === n!.y);
+  return i >= 0 ? state.portals[1 - i] : n;
 }
 
 // time-aware BFS: body segment i frees its cell after (length - i) steps; Map order is BFS order
@@ -21,7 +25,9 @@ function explore(state: GameState): Map<number, [number, Direction]> {
   const queue = [state.snake[0]];
   for (const c of queue)
     for (const d of DIRS) {
-      const n = neighbor(c, d, state.settings);
+      // the engine ignores a U-turn; the neck usually blocks it, but not right after a portal jump
+      if (c === state.snake[0] && d === OPPOSITE[state.dir]) continue;
+      const n = neighbor(c, d, state);
       if (!n || time.has(key(n, w))) continue;
       const t = time.get(key(c, w))! + 1;
       if ((freeAt.get(key(n, w)) ?? 0) > t) continue;

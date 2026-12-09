@@ -178,3 +178,41 @@ describe('poison mode', () => {
     expect(createGame(classic, 1).poison).toEqual([]);
   });
 });
+
+describe('portals mode', () => {
+  const linked = { portals: true };
+
+  it('comes out of the other portal, still heading the same way', () => {
+    const g = step(game({ portals: [at(9, 7), at(3, 2)] }, linked), 'right');
+    expect(g.snake[0]).toEqual(at(3, 2));
+    expect(g.dir).toBe('right');
+    expect(step(g, 'right').snake[0]).toEqual(at(4, 2));
+  });
+
+  it('dies if the exit is covered by the body', () => {
+    const g = game({ portals: [at(9, 7), at(7, 7)] }, linked);
+    expect(step(g, 'right').status).toBe('dead');
+  });
+
+  it('places a pair away from the head, off the snake and food, at least 4 apart', () => {
+    for (let seed = 0; seed < 20; seed++) {
+      const g = createGame({ ...classic, portals: true }, seed);
+      const [a, b] = g.portals;
+      const head = g.snake[0];
+      expect(Math.abs(a.x - b.x) + Math.abs(a.y - b.y)).toBeGreaterThanOrEqual(4);
+      for (const p of [a, b]) {
+        expect(Math.abs(p.x - head.x) + Math.abs(p.y - head.y)).toBeGreaterThan(2);
+        expect([...g.snake, ...g.food].some((c) => c.x === p.x && c.y === p.y)).toBe(false);
+      }
+    }
+  });
+
+  it('moves the pair when an apple is eaten', () => {
+    const g = game({ food: [at(9, 7)], portals: [at(0, 0), at(16, 14)] }, linked);
+    expect(step(g, 'right').portals).not.toEqual(g.portals);
+  });
+
+  it('places no portals when the mode is off', () => {
+    expect(createGame(classic, 1).portals).toEqual([]);
+  });
+});
