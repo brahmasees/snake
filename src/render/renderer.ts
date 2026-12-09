@@ -17,15 +17,25 @@ function near(p: Vec, ref: Vec, w: number, h: number): Vec {
   return { x: p.x + w * Math.round((ref.x - p.x) / w), y: p.y + h * Math.round((ref.y - p.y) / h) };
 }
 
-// every segment glides from its previous cell to its new one; a new tail segment stays put
+// mid-tick shape: the head glides out of the neck cell and the tail glides into the next cell,
+// while the body squares stay on the grid, so corners stay crisp in every frame
 function segments(prev: GameState, curr: GameState, alpha: number): Vec[] {
   const { width: w, height: h } = curr.settings;
   if (prev.snake === curr.snake) return curr.snake;
-  return curr.snake.map((c, i) => {
-    const from = prev.snake[Math.min(i, prev.snake.length - 1)];
-    const to = near(c, from, w, h);
-    return { x: lerp(from.x, to.x, alpha), y: lerp(from.y, to.y, alpha) };
-  });
+  const n = prev.snake.length;
+  const head = near(curr.snake[0], prev.snake[0], w, h);
+  const tail = near(prev.snake[n - 2], prev.snake[n - 1], w, h);
+  const grew = curr.snake.length > n;
+  return [
+    { x: lerp(prev.snake[0].x, head.x, alpha), y: lerp(prev.snake[0].y, head.y, alpha) },
+    ...prev.snake.slice(0, -1),
+    grew
+      ? prev.snake[n - 1]
+      : {
+          x: lerp(prev.snake[n - 1].x, tail.x, alpha),
+          y: lerp(prev.snake[n - 1].y, tail.y, alpha),
+        },
+  ];
 }
 
 // unit vector from the head toward the nearest food, so the pupils follow it
@@ -126,6 +136,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     for (const ox of offsets) for (const oy of offsets) drawSnake(segs, dir, look, ox * w, oy * h);
     ctx.restore();
 
-    if (prompt) text(prompt, STAGE / 2, y0 + (h * cell) / 2 + 8, 16, 'center');
+    // in the lower part of the board, clear of the snake's starting row
+    if (prompt) text(prompt, STAGE / 2, y0 + h * cell * 0.75, 16, 'center');
   };
 }
