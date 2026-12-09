@@ -5,7 +5,6 @@ import { theme } from './theme';
 const STAGE = 800; // logical stage size; everything is laid out in these units
 const BOARD = { x: 60, y: 120, w: 680, h: 600 }; // the area the grid is fitted into
 const INSET = 1 / 16; // the body is 7/8 of a cell wide, inset this much on each side
-const NECK = 1 / 8; // the gap between head and body
 const HINT = 'ARROWS / WASD MOVE · ESC PAUSE · M MUTE';
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -98,13 +97,8 @@ export function createRenderer(canvas: HTMLCanvasElement) {
         Math.abs(a.y - b.y) + 1 - 2 * INSET,
       );
     }
-    // a black gap just behind the head sets it apart from the body; it moves with the head
-    ctx.fillStyle = theme.bg;
-    const back = 0.5 - INSET + NECK / 2;
-    const [gx, gy] = [segs[0].x + 0.5 + ox - dir.x * back, segs[0].y + 0.5 + oy - dir.y * back];
-    const [gw, gh] = dir.x ? [NECK, 1 - 2 * INSET] : [1 - 2 * INSET, NECK];
-    ctx.fillRect(gx - gw / 2, gy - gh / 2, gw, gh);
     // pupils: black squares on the white head, nudged toward the food
+    ctx.fillStyle = theme.bg;
     for (const side of [-1, 1]) {
       const ex = segs[0].x + 0.5 + ox + dir.x * 0.12 - dir.y * side * 0.2 + look.x * 0.06;
       const ey = segs[0].y + 0.5 + oy + dir.y * 0.12 + dir.x * side * 0.2 + look.y * 0.06;
@@ -129,6 +123,9 @@ export function createRenderer(canvas: HTMLCanvasElement) {
 
     text(String(curr.score), x0, y0 - 32, 48, 'left');
     text(`BEST ${best}`, x0 + w * cell, y0 - 32, 24, 'right');
+    // active modes, shown only when on
+    const tags = [wrap && 'WRAP: ON', curr.settings.foodCount > 1 && 'MULTI: ON'];
+    text(tags.filter(Boolean).join(' \u00b7 '), STAGE / 2, y0 - 32, 12, 'center');
     text(HINT, STAGE / 2, y0 + h * cell + 52, 12, 'center');
 
     // a bright border is a wall; a dim one is an open edge the snake passes through
