@@ -7,6 +7,7 @@ const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>
 const buttons = [...document.querySelectorAll<HTMLButtonElement>('button')];
 const result = $('#result');
 const record = $('#record');
+const neuralButton = $<HTMLButtonElement>('[data-player="neural"]');
 
 export const canvas = $<HTMLCanvasElement>('#game');
 
@@ -25,7 +26,7 @@ function shown(b: HTMLElement, screen: string) {
   return true;
 }
 
-const current = () => buttons.filter((b) => shown(b, document.body.dataset.screen!));
+const current = () => buttons.filter((b) => !b.hidden && shown(b, document.body.dataset.screen!));
 
 export function setScreen(screen: Screen) {
   document.body.dataset.screen = screen;
@@ -53,7 +54,11 @@ export function onButton(fn: (b: HTMLButtonElement) => void) {
     b.addEventListener('pointerdown', playPress);
     b.addEventListener('click', (e) => {
       if (e.detail === 0) playPress(); // a keyboard press has no pointerdown
-      if (b.dataset.mode) b.classList.toggle('on');
+      if (b.dataset.mode) {
+        b.classList.toggle('on');
+        // the neural agent only ever trained with one apple, so it sits out Multi-food
+        neuralButton.hidden = readModes().multiFood;
+      }
       fn(b);
     });
   }
