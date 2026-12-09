@@ -56,8 +56,9 @@ export function onButton(fn: (b: HTMLButtonElement) => void) {
       if (e.detail === 0) playPress(); // a keyboard press has no pointerdown
       if (b.dataset.mode) {
         b.classList.toggle('on');
-        // the neural agent only ever trained with one apple, so it sits out Multi-food
-        neuralButton.hidden = readModes().multiFood;
+        // the neural agent only ever trained on Classic, so it sits out Wrap and Multi-food
+        const { wrap, multiFood } = readModes();
+        neuralButton.hidden = wrap || multiFood;
       }
       fn(b);
     });
