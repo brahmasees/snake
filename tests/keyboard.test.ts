@@ -4,8 +4,8 @@ import { enqueue, keyToDirection } from '../src/input/keyboard';
 describe('keyboard', () => {
   it('maps arrows and WASD', () => {
     expect(keyToDirection('ArrowUp')).toBe('up');
-    expect(keyToDirection('a')).toBe('left');
-    expect(keyToDirection('x')).toBeUndefined();
+    expect(keyToDirection('KeyA')).toBe('left');
+    expect(keyToDirection('KeyX')).toBeUndefined();
   });
 
   it('queues two quick turns', () => {

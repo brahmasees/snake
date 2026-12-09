@@ -1,49 +1,73 @@
+import { playMove, playPress } from './audio';
 import type { ModeToggles } from './core/modes';
+import type { Screen } from './screens';
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 
-const scoreEl = $('#score');
-const bestEl = $('#best');
-const overlay = $('#overlay');
-const message = $('#message');
-const board = $('.board');
-const toggles = [...document.querySelectorAll<HTMLInputElement>('.modes input')];
+const buttons = [...document.querySelectorAll<HTMLButtonElement>('button')];
+const result = $('#result');
+const record = $('#record');
 
 export const canvas = $<HTMLCanvasElement>('#game');
 
+export type Player = 'you' | 'greedy' | 'neural';
+
 export function readModes(): ModeToggles {
-  const on = (name: string) => toggles.some((t) => t.name === name && t.checked);
+  const on = (mode: string) =>
+    buttons.some((b) => b.dataset.mode === mode && b.classList.contains('on'));
   return { wrap: on('wrap'), multiFood: on('multiFood'), speed: on('speed') };
 }
 
-export const readAi = () => toggles.some((t) => t.name === 'ai' && t.checked);
+// a button is on screen when every group around it lists the screen in its data-for
+function shown(b: HTMLElement, screen: string) {
+  for (let g = b.closest<HTMLElement>('[data-for]'); g; g = g.parentElement!.closest('[data-for]'))
+    if (!g.dataset.for!.split(' ').includes(screen)) return false;
+  return true;
+}
 
-export function onModesChange(fn: () => void) {
-  for (const t of toggles)
-    t.addEventListener('change', () => {
-      t.blur(); // keep Space for the game, not the checkbox
-      fn();
+const current = () => buttons.filter((b) => shown(b, document.body.dataset.screen!));
+
+export function setScreen(screen: Screen) {
+  document.body.dataset.screen = screen;
+  // in play nothing keeps focus, so Space or Enter cannot press a hidden button
+  if (screen === 'play') (document.activeElement as HTMLElement | null)?.blur();
+  else current()[0]?.focus();
+}
+
+// focus is the only highlight; arrows step through the screen's buttons and wrap around
+export function moveFocus(step: number) {
+  const list = current();
+  const i = list.indexOf(document.activeElement as HTMLButtonElement);
+  list[(i + step + list.length) % list.length].focus();
+  playMove();
+}
+
+export function onButton(fn: (b: HTMLButtonElement) => void) {
+  for (const b of buttons) {
+    // hovering moves the one highlight, so mouse and keyboard share it
+    b.addEventListener('pointermove', () => {
+      if (document.activeElement === b) return;
+      b.focus();
+      playMove();
     });
+    b.addEventListener('pointerdown', playPress);
+    b.addEventListener('click', (e) => {
+      if (e.detail === 0) playPress(); // a keyboard press has no pointerdown
+      if (b.dataset.mode) b.classList.toggle('on');
+      fn(b);
+    });
+  }
 }
 
-export function setScore(score: number, best: number) {
-  scoreEl.textContent = String(score);
-  bestEl.textContent = `Best ${best}`;
-}
-
-export function showMessage(text: string | null) {
-  overlay.hidden = text === null;
-  if (text !== null) message.textContent = text;
-}
-
-export function setWrap(wrap: boolean) {
-  board.classList.toggle('wrap', wrap);
+export function showResult(title: string, newBest: boolean) {
+  result.textContent = title;
+  record.style.visibility = newBest ? 'visible' : 'hidden';
 }
 
 export function shake() {
-  board.classList.remove('shake');
-  void board.offsetWidth; // restart the CSS animation
-  board.classList.add('shake');
+  canvas.classList.remove('shake');
+  void canvas.offsetWidth; // restart the CSS animation
+  canvas.classList.add('shake');
 }
 
 const bestKey = (m: ModeToggles) => `best:${m.wrap}:${m.multiFood}:${m.speed}`;

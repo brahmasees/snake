@@ -2,39 +2,30 @@ import { DELTAS } from '../core/game';
 import type { GameState, Vec } from '../core/types';
 import { theme } from './theme';
 
+const STAGE = 800; // logical stage size; everything is laid out in these units
+const BOARD = { x: 60, y: 120, w: 680, h: 600 }; // the area the grid is fitted into
+const GAP = 1 / 16; // half the black gap between body squares, in cells
+const HINT = 'ARROWS / WASD MOVE · ESC PAUSE · M MUTE';
+
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 // ease-out-back: overshoots slightly then settles, gives food a springy pop
 const popIn = (t: number) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
 
-// shift p by whole boards so it sits next to ref, keeping the path continuous across wrap edges
+// shift p by whole boards so it sits next to ref, keeping movement continuous across wrap edges
 function near(p: Vec, ref: Vec, w: number, h: number): Vec {
   return { x: p.x + w * Math.round((ref.x - p.x) / w), y: p.y + h * Math.round((ref.y - p.y) / h) };
 }
 
-// mid-tick shape: interpolated head, then the previous body cells, then interpolated tail (keeps corners exact)
-function snakePath(prev: GameState, curr: GameState, alpha: number): Vec[] {
+// every segment glides from its previous cell to its new one; a new tail segment stays put
+function segments(prev: GameState, curr: GameState, alpha: number): Vec[] {
   const { width: w, height: h } = curr.settings;
-  let points = curr.snake;
-  if (prev.snake !== curr.snake) {
-    const grew = curr.snake.length > prev.snake.length;
-    const n = prev.snake.length;
-    const head = near(curr.snake[0], prev.snake[0], w, h);
-    const tail = near(prev.snake[n - 2], prev.snake[n - 1], w, h);
-    points = [
-      { x: lerp(prev.snake[0].x, head.x, alpha), y: lerp(prev.snake[0].y, head.y, alpha) },
-      ...prev.snake.slice(0, -1),
-      grew
-        ? prev.snake[n - 1]
-        : {
-            x: lerp(prev.snake[n - 1].x, tail.x, alpha),
-            y: lerp(prev.snake[n - 1].y, tail.y, alpha),
-          },
-    ];
-  }
-  const path = [points[0]];
-  for (const p of points.slice(1)) path.push(near(p, path[path.length - 1], w, h));
-  return path;
+  if (prev.snake === curr.snake) return curr.snake;
+  return curr.snake.map((c, i) => {
+    const from = prev.snake[Math.min(i, prev.snake.length - 1)];
+    const to = near(c, from, w, h);
+    return { x: lerp(from.x, to.x, alpha), y: lerp(from.y, to.y, alpha) };
+  });
 }
 
 // unit vector from the head toward the nearest food, so the pupils follow it
@@ -51,88 +42,90 @@ function lookAt(head: Vec, food: Vec[]): Vec | undefined {
 
 export function createRenderer(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')!;
+  const stage = canvas.parentElement!;
 
-  function fit(w: number, h: number) {
-    const cell = Math.floor(Math.min((innerWidth - 48) / w, (innerHeight - 120) / h));
-    const dpr = devicePixelRatio;
-    if (canvas.width !== w * cell * dpr || canvas.height !== h * cell * dpr) {
-      canvas.width = w * cell * dpr;
-      canvas.height = h * cell * dpr;
-      canvas.style.width = `${w * cell}px`;
-      canvas.style.height = `${h * cell}px`;
+  // scale the whole stage to the window; the canvas buffer matches the real pixels so it stays sharp
+  function fit() {
+    const k = Math.min(innerWidth / STAGE, innerHeight / STAGE);
+    const px = Math.round(STAGE * k * devicePixelRatio);
+    if (canvas.width !== px) {
+      canvas.width = canvas.height = px;
+      stage.style.setProperty('--k', String(k));
     }
-    ctx.setTransform(cell * dpr, 0, 0, cell * dpr, 0, 0); // draw in grid units from here on
+    ctx.setTransform(px / STAGE, 0, 0, px / STAGE, 0, 0);
   }
 
-  function drawBoard(w: number, h: number) {
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++) {
-        ctx.fillStyle = (x + y) % 2 ? theme.boardDark : theme.boardLight;
-        ctx.fillRect(x, y, 1, 1);
-      }
+  function text(s: string, x: number, y: number, size: number, align: CanvasTextAlign) {
+    ctx.font = `${size}px "Press Start 2P"`;
+    ctx.textAlign = align;
+    ctx.fillStyle = theme.fg;
+    ctx.fillText(s, x, y);
   }
 
-  function drawFood(f: Vec, scale: number) {
-    ctx.save();
-    ctx.translate(f.x + 0.5, f.y + 0.5);
-    ctx.scale(scale, scale);
-    ctx.fillStyle = theme.food;
-    ctx.beginPath();
-    ctx.arc(0, 0.05, 0.32, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = theme.shine;
-    ctx.beginPath();
-    ctx.arc(-0.12, -0.06, 0.08, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = theme.leaf;
-    ctx.beginPath();
-    ctx.ellipse(0.12, -0.3, 0.12, 0.06, -0.6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+  function drawGrid(w: number, h: number, cell: number) {
+    const line = 2 / cell;
+    ctx.fillStyle = theme.grid;
+    for (let x = 1; x < w; x++) ctx.fillRect(x - line / 2, 0, line, h);
+    for (let y = 1; y < h; y++) ctx.fillRect(0, y - line / 2, w, line);
   }
 
-  function drawSnake(path: Vec[], dir: Vec, look: Vec, bulge: number, ox: number, oy: number) {
-    // one stroke for the whole body, so it reads as a single solid shape
-    ctx.strokeStyle = ctx.fillStyle = theme.snake;
-    ctx.lineWidth = 0.7;
-    ctx.lineCap = ctx.lineJoin = 'round';
-    ctx.beginPath();
-    for (const p of path) ctx.lineTo(p.x + 0.5 + ox, p.y + 0.5 + oy);
-    ctx.stroke();
-    const hx = path[0].x + 0.5 + ox;
-    const hy = path[0].y + 0.5 + oy;
-    ctx.beginPath();
-    ctx.arc(hx, hy, 0.38 + bulge, 0, Math.PI * 2);
-    ctx.fill();
+  function drawSnake(segs: Vec[], dir: Vec, look: Vec, ox: number, oy: number) {
+    ctx.fillStyle = theme.fg;
+    for (const p of segs) ctx.fillRect(p.x + GAP + ox, p.y + GAP + oy, 1 - 2 * GAP, 1 - 2 * GAP);
+    // pupils: black squares on the white head, nudged toward the food
+    ctx.fillStyle = theme.bg;
     for (const side of [-1, 1]) {
-      const ex = hx + dir.x * 0.12 - dir.y * side * 0.18;
-      const ey = hy + dir.y * 0.12 + dir.x * side * 0.18;
-      ctx.fillStyle = theme.eye;
-      ctx.beginPath();
-      ctx.arc(ex, ey, 0.12, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = theme.pupil;
-      ctx.beginPath();
-      ctx.arc(ex + look.x * 0.05, ey + look.y * 0.05, 0.06, 0, Math.PI * 2);
-      ctx.fill();
+      const ex = segs[0].x + 0.5 + ox + dir.x * 0.12 - dir.y * side * 0.2 + look.x * 0.06;
+      const ey = segs[0].y + 0.5 + oy + dir.y * 0.12 + dir.x * side * 0.2 + look.y * 0.06;
+      ctx.fillRect(ex - 0.08, ey - 0.08, 0.16, 0.16);
     }
   }
 
-  return function draw(prev: GameState, curr: GameState, alpha: number) {
+  return function draw(
+    prev: GameState,
+    curr: GameState,
+    alpha: number,
+    best: number,
+    prompt: string | null,
+  ) {
     const { width: w, height: h, wrap } = curr.settings;
-    fit(w, h);
-    drawBoard(w, h);
-    const pulse = 1 + 0.04 * Math.sin(performance.now() / 250);
+    const cell = Math.min(BOARD.w / w, BOARD.h / h);
+    const x0 = BOARD.x + (BOARD.w - w * cell) / 2;
+    const y0 = BOARD.y + (BOARD.h - h * cell) / 2;
+    fit();
+    ctx.fillStyle = theme.bg;
+    ctx.fillRect(0, 0, STAGE, STAGE);
+
+    text(String(curr.score), x0, y0 - 32, 48, 'left');
+    text(`BEST ${best}`, x0 + w * cell, y0 - 32, 24, 'right');
+    text(HINT, STAGE / 2, y0 + h * cell + 52, 12, 'center');
+
+    // a solid border is a wall; a dashed one means the snake passes through
+    ctx.strokeStyle = theme.fg;
+    ctx.lineWidth = 4;
+    ctx.setLineDash(wrap ? [12, 12] : []);
+    ctx.strokeRect(x0 - 2, y0 - 2, w * cell + 4, h * cell + 4);
+
+    ctx.save();
+    ctx.translate(x0, y0);
+    ctx.scale(cell, cell); // grid units from here on
+    ctx.beginPath();
+    ctx.rect(0, 0, w, h);
+    ctx.clip();
+    drawGrid(w, h, cell);
+    ctx.fillStyle = theme.food;
     for (const f of curr.food) {
       const spawned = !prev.food.some((p) => p.x === f.x && p.y === f.y);
-      drawFood(f, spawned ? popIn(alpha) : pulse);
+      const s = 0.5 * (spawned ? popIn(alpha) : 1);
+      ctx.fillRect(f.x + 0.5 - s / 2, f.y + 0.5 - s / 2, s, s);
     }
-    const path = snakePath(prev, curr, alpha);
+    const segs = segments(prev, curr, alpha);
     const dir = DELTAS[curr.dir];
-    const look = lookAt(path[0], curr.food) ?? dir;
-    const bulge = curr.score > prev.score ? 0.15 * Math.sin(alpha * Math.PI) : 0;
+    const look = lookAt(segs[0], curr.food) ?? dir;
     const offsets = wrap ? [-1, 0, 1] : [0];
-    for (const ox of offsets)
-      for (const oy of offsets) drawSnake(path, dir, look, bulge, ox * w, oy * h);
+    for (const ox of offsets) for (const oy of offsets) drawSnake(segs, dir, look, ox * w, oy * h);
+    ctx.restore();
+
+    if (prompt) text(prompt, STAGE / 2, y0 + (h * cell) / 2 + 8, 16, 'center');
   };
 }

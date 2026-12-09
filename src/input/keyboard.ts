@@ -6,13 +6,14 @@ const KEYS: Record<string, Direction> = {
   ArrowDown: 'down',
   ArrowLeft: 'left',
   ArrowRight: 'right',
-  w: 'up',
-  s: 'down',
-  a: 'left',
-  d: 'right',
+  KeyW: 'up',
+  KeyS: 'down',
+  KeyA: 'left',
+  KeyD: 'right',
 };
 
-export const keyToDirection = (key: string): Direction | undefined => KEYS[key];
+// takes KeyboardEvent.code, the physical key, so WASD works on any keyboard layout
+export const keyToDirection = (code: string): Direction | undefined => KEYS[code];
 
 // buffer up to 2 turns so quick presses within one tick both count
 export function enqueue(queue: Direction[], current: Direction, dir: Direction): Direction[] {

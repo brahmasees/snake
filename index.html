@@ -7,27 +7,50 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
-  <body>
-    <main>
-      <header>
-        <span id="score">0</span>
-        <span id="best">Best 0</span>
-      </header>
-      <div class="board">
-        <canvas id="game"></canvas>
-        <div id="overlay">
-          <p id="message"></p>
-          <fieldset class="modes">
-            <legend>Modes</legend>
-            <label><input type="checkbox" name="wrap" /> Wrap</label>
-            <label><input type="checkbox" name="multiFood" /> Multi-food</label>
-            <label><input type="checkbox" name="speed" /> Speed</label>
-            <label><input type="checkbox" name="ai" /> Watch AI</label>
-          </fieldset>
-          <p class="hint">Arrows / WASD to move · Space to pause · M to mute</p>
+  <body data-screen="title">
+    <div id="stage">
+      <canvas id="game"></canvas>
+      <div class="dim blank" data-for="title players modes"></div>
+      <div class="dim" data-for="paused over"></div>
+
+      <div class="menu" data-for="title players modes">
+        <h1>SNAKE</h1>
+        <div class="rows">
+          <div class="row" data-for="title">
+            <button data-action="play">PLAY</button>
+            <button data-action="modes">MODES</button>
+          </div>
+          <div class="row" data-for="players">
+            <button data-player="you">YOU</button>
+            <button data-player="greedy">GREEDY AI</button>
+            <button data-player="neural">NEURAL AI</button>
+          </div>
+          <div class="row" data-for="modes">
+            <button data-mode="wrap"><span class="box"></span>WRAP</button>
+            <button data-mode="multiFood"><span class="box"></span>MULTI</button>
+            <button data-mode="speed"><span class="box"></span>SPEED</button>
+          </div>
+        </div>
+        <button class="link" data-for="players modes" data-action="esc">ESC BACK</button>
+      </div>
+
+      <div class="menu" data-for="paused">
+        <h2>PAUSED</h2>
+        <div class="row">
+          <button data-action="resume">RESUME</button>
+          <button data-action="menu">MENU</button>
         </div>
       </div>
-    </main>
+
+      <div class="menu" data-for="over">
+        <h2 id="result">GAME OVER</h2>
+        <p id="record">NEW BEST</p>
+        <div class="row">
+          <button data-action="again">PLAY AGAIN</button>
+          <button data-action="menu">MENU</button>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
