@@ -124,8 +124,13 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     text(String(curr.score), x0, y0 - 32, 48, 'left');
     text(`BEST ${best}`, x0 + w * cell, y0 - 32, 24, 'right');
     // active modes, shown only when on, on their own line above the score
-    const { foodCount, walls } = curr.settings;
-    const tags = [wrap && 'WRAP: ON', foodCount > 1 && 'MULTI: ON', walls && 'WALLS: ON'];
+    const { foodCount, walls, poison } = curr.settings;
+    const tags = [
+      wrap && 'WRAP: ON',
+      foodCount > 1 && 'MULTI: ON',
+      walls && 'WALLS: ON',
+      poison && 'POISON: ON',
+    ];
     text(tags.filter(Boolean).join(' \u00b7 '), STAGE / 2, y0 - 96, 12, 'center');
     text(HINT, STAGE / 2, y0 + h * cell + 52, 12, 'center');
 
@@ -146,6 +151,14 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       const spawned = !prev.walls.some((p) => p.x === c.x && p.y === c.y);
       const s = (1 - 2 * INSET) * (spawned ? popIn(alpha) : 1);
       ctx.fillRect(c.x + 0.5 - s / 2, c.y + 0.5 - s / 2, s, s);
+    }
+    // poison: a hollow apple, so it reads as "not food" at a glance
+    ctx.strokeStyle = theme.food;
+    ctx.lineWidth = 0.1;
+    for (const p of curr.poison) {
+      const spawned = !prev.poison.some((q) => q.x === p.x && q.y === p.y);
+      const s = 0.5 * (spawned ? popIn(alpha) : 1) - 0.1;
+      ctx.strokeRect(p.x + 0.5 - s / 2, p.y + 0.5 - s / 2, s, s);
     }
     ctx.fillStyle = theme.food;
     for (const f of curr.food) {

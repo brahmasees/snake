@@ -14,7 +14,8 @@ function neighbor(c: Vec, d: Direction, { width, height, wrap }: ModeSettings): 
 function explore(state: GameState): Map<number, [number, Direction]> {
   const w = state.settings.width;
   const freeAt = new Map(state.snake.map((c, i) => [key(c, w), state.snake.length - i]));
-  for (const c of state.walls) freeAt.set(key(c, w), Infinity); // walls never free up
+  // walls never free up, and poison is avoided like a wall
+  for (const c of [...state.walls, ...state.poison]) freeAt.set(key(c, w), Infinity);
   const parents = new Map<number, [number, Direction]>();
   const time = new Map([[key(state.snake[0], w), 0]]);
   const queue = [state.snake[0]];
@@ -65,7 +66,7 @@ function choose(state: GameState, hungry: boolean): Direction {
   for (const d of DIRS) {
     if (d === OPPOSITE[state.dir]) continue;
     const next = step(state, d);
-    if (next.status === 'dead') continue;
+    if (next.status === 'dead' || next.score < state.score) continue; // score drops on poison
     const toTail =
       next.status === 'playing' ? pathTo(next, [next.snake[next.snake.length - 1]]) : null;
     const score = toTail ? 10000 + toTail.length : explore(next).size;

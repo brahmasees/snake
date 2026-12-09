@@ -9,6 +9,7 @@ export type ModeSettings = {
   foodCount: number;
   speedRamp: boolean;
   walls: boolean;
+  poison: boolean;
 };
 
 export type GameState = {
@@ -17,6 +18,7 @@ export type GameState = {
   dir: Direction;
   food: Vec[];
   walls: Vec[];
+  poison: Vec[];
   score: number;
   status: 'playing' | 'dead' | 'won';
   rng: number;

@@ -16,7 +16,13 @@ export type Player = 'you' | 'greedy' | 'neural';
 export function readModes(): ModeToggles {
   const on = (mode: string) =>
     buttons.some((b) => b.dataset.mode === mode && b.classList.contains('on'));
-  return { wrap: on('wrap'), multiFood: on('multiFood'), speed: on('speed'), walls: on('walls') };
+  return {
+    wrap: on('wrap'),
+    multiFood: on('multiFood'),
+    speed: on('speed'),
+    walls: on('walls'),
+    poison: on('poison'),
+  };
 }
 
 // a button is on screen when every group around it lists the screen in its data-for
@@ -57,8 +63,8 @@ export function onButton(fn: (b: HTMLButtonElement) => void) {
       if (b.dataset.mode) {
         b.classList.toggle('on');
         // the neural agent only ever trained on Classic, so it sits out every mode but Speed
-        const { wrap, multiFood, walls } = readModes();
-        neuralButton.hidden = wrap || multiFood || !!walls;
+        const { wrap, multiFood, walls, poison } = readModes();
+        neuralButton.hidden = wrap || multiFood || !!walls || !!poison;
       }
       fn(b);
     });
@@ -78,7 +84,7 @@ export function shake() {
 
 // newer modes are appended only when on, so best scores saved before they existed still load
 const bestKey = (m: ModeToggles) =>
-  `best:${m.wrap}:${m.multiFood}:${m.speed}${m.walls ? ':walls' : ''}`;
+  `best:${m.wrap}:${m.multiFood}:${m.speed}${m.walls ? ':walls' : ''}${m.poison ? ':poison' : ''}`;
 export const loadBest = (m: ModeToggles) => Number(localStorage.getItem(bestKey(m))) || 0;
 export const saveBest = (m: ModeToggles, score: number) =>
   localStorage.setItem(bestKey(m), String(score));

@@ -36,4 +36,20 @@ describe('greedy agent', () => {
       expect(g.score).toBeGreaterThan(20);
     }
   });
+
+  it('never eats poison', { timeout: 30000 }, () => {
+    for (const seed of [0, 1, 2]) {
+      const agent = createGreedy();
+      let state = createGame(
+        settingsFor({ wrap: false, multiFood: false, speed: false, poison: true }),
+        seed,
+      );
+      for (let i = 0; i < 3000 && state.status === 'playing'; i++) {
+        const next = step(state, agent(state));
+        expect(next.score).toBeGreaterThanOrEqual(state.score);
+        state = next;
+      }
+      expect(state.score).toBeGreaterThan(20);
+    }
+  });
 });

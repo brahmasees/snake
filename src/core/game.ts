@@ -21,16 +21,19 @@ export function createGame(settings: ModeSettings, seed: number): GameState {
   const cx = Math.floor(settings.width / 2);
   const cy = Math.floor(settings.height / 2);
   const snake = [0, 1, 2].map((i) => ({ x: cx - i, y: cy }));
-  return spawnFood({
-    settings,
-    snake,
-    dir: 'right',
-    food: [],
-    walls: [],
-    score: 0,
-    status: 'playing',
-    rng: seed,
-  });
+  return spawnPoison(
+    spawnFood({
+      settings,
+      snake,
+      dir: 'right',
+      food: [],
+      walls: [],
+      poison: [],
+      score: 0,
+      status: 'playing',
+      rng: seed,
+    }),
+  );
 }
 
 export function step(state: GameState, input: Direction): GameState {
@@ -55,13 +58,20 @@ export function step(state: GameState, input: Direction): GameState {
   if (body.some((s) => sameCell(s, head))) return { ...state, dir, status: 'dead' };
 
   const snake = [head, ...body];
+  if (state.poison.some((p) => sameCell(p, head))) {
+    // poison costs 3 segments and 3 points; a snake that short cannot pay, so it dies
+    if (snake.length < 6) return { ...state, dir, status: 'dead' };
+    const hurt = { ...state, dir, snake: snake.slice(0, -3), score: state.score - 3, poison: [] };
+    return spawnPoison(hurt);
+  }
   if (!ate) return { ...state, dir, snake };
 
   const grown = { ...state, dir, snake, score: state.score + 1 };
-  const next = spawnFood({
+  const fed = spawnFood({
     ...(state.settings.walls ? spawnWall(grown) : grown),
     food: state.food.filter((f) => !sameCell(f, head)),
   });
+  const next = spawnPoison({ ...fed, poison: [] }); // the poison follows the new apple
   return snake.length + next.walls.length === width * height ? { ...next, status: 'won' } : next;
 }
 
@@ -77,7 +87,8 @@ function spawnFood(state: GameState): GameState {
   const taken = (c: Vec) =>
     state.snake.some((s) => sameCell(s, c)) ||
     food.some((f) => sameCell(f, c)) ||
-    state.walls.some((w) => sameCell(w, c));
+    state.walls.some((w) => sameCell(w, c)) ||
+    state.poison.some((p) => sameCell(p, c));
   while (food.length < state.settings.foodCount) {
     const empty: Vec[] = [];
     for (let y = 0; y < state.settings.height; y++)
@@ -121,7 +132,9 @@ function spawnWall(state: GameState): GameState {
     for (let x = 0; x < width; x++) {
       const c = { x, y };
       const nearHead = Math.abs(x - head.x) + Math.abs(y - head.y) <= 2;
-      const taken = [...state.snake, ...state.food, ...state.walls].some((t) => sameCell(t, c));
+      const taken = [...state.snake, ...state.food, ...state.walls, ...state.poison].some((t) =>
+        sameCell(t, c),
+      );
       if (!nearHead && !taken) free.push(c);
     }
   let { rng } = state;
@@ -133,4 +146,30 @@ function spawnWall(state: GameState): GameState {
     if (connected(width, height, walls)) return { ...state, walls, rng };
   }
   return { ...state, rng };
+}
+
+// poison mode: one poison apple right next to the first apple, so eating safely takes care
+function spawnPoison(state: GameState): GameState {
+  const { width, height, wrap, poison } = state.settings;
+  if (!poison || state.food.length === 0) return state;
+  const free = (c: Vec) =>
+    c.x >= 0 &&
+    c.y >= 0 &&
+    c.x < width &&
+    c.y < height &&
+    ![...state.snake, ...state.food, ...state.walls].some((t) => sameCell(t, c));
+  const f = state.food[0];
+  const around = Object.values(DELTAS).map((d) => {
+    const c = { x: f.x + d.x, y: f.y + d.y };
+    return wrap ? { x: (c.x + width) % width, y: (c.y + height) % height } : c;
+  });
+  let spots = around.filter(free);
+  if (spots.length === 0) {
+    spots = [];
+    for (let y = 0; y < height; y++)
+      for (let x = 0; x < width; x++) if (free({ x, y })) spots.push({ x, y });
+  }
+  if (spots.length === 0) return state;
+  const r = random(state.rng);
+  return { ...state, poison: [spots[Math.floor(r.value * spots.length)]], rng: r.rng };
 }

@@ -36,5 +36,6 @@ function jingle(notes: number[], lengths: number[], delay = 0) {
 export const playMove = () => beep(440, 0.025, 0, 'triangle');
 export const playPress = () => beep(880, 0.06);
 export const playEat = () => beep(440, 0.06);
+export const playHurt = () => beep(110, 0.3);
 export const playWin = () => jingle([523, 659, 784, 1047], [0.1, 0.1, 0.1, 0.45], 0.3);
 export const playLose = () => jingle([392, 330, 262, 196], [0.18, 0.18, 0.18, 0.6]);

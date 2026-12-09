@@ -142,3 +142,39 @@ describe('walls mode', () => {
     expect(step(game({ food: [at(9, 7)] }), 'right').walls).toEqual([]);
   });
 });
+
+describe('poison mode', () => {
+  const poisoned = { poison: true };
+  const long = [at(8, 7), at(7, 7), at(6, 7), at(5, 7), at(4, 7), at(3, 7), at(2, 7)];
+
+  it('costs 3 segments and 3 points', () => {
+    const g = step(game({ snake: long, score: 4, poison: [at(9, 7)] }, poisoned), 'right');
+    expect(g.status).toBe('playing');
+    expect(g.snake).toEqual([at(9, 7), at(8, 7), at(7, 7), at(6, 7)]);
+    expect(g.score).toBe(1);
+  });
+
+  it('kills a snake too short to pay', () => {
+    expect(step(game({ poison: [at(9, 7)] }, poisoned), 'right').status).toBe('dead');
+  });
+
+  it('sits next to the apple, off the snake', () => {
+    for (let seed = 0; seed < 20; seed++) {
+      const g = createGame({ ...classic, poison: true }, seed);
+      const [p] = g.poison;
+      const [f] = g.food;
+      expect(Math.abs(p.x - f.x) + Math.abs(p.y - f.y)).toBe(1);
+      expect(g.snake.some((c) => c.x === p.x && c.y === p.y)).toBe(false);
+    }
+  });
+
+  it('moves with the apple when it is eaten', () => {
+    const g = step(game({ food: [at(9, 7)], poison: [at(9, 6)] }, poisoned), 'right');
+    const [p] = g.poison;
+    expect(Math.abs(p.x - g.food[0].x) + Math.abs(p.y - g.food[0].y)).toBe(1);
+  });
+
+  it('places no poison when the mode is off', () => {
+    expect(createGame(classic, 1).poison).toEqual([]);
+  });
+});

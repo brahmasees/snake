@@ -1,7 +1,7 @@
 import '@fontsource/press-start-2p/latin-400.css';
 import { createGreedy } from './agents/greedy';
 import { createNeural } from './agents/neural';
-import { playEat, playLose, playWin, toggleMute, warmUp } from './audio';
+import { playEat, playHurt, playLose, playWin, toggleMute, warmUp } from './audio';
 import { createGame, step, tickMs } from './core/game';
 import { settingsFor } from './core/modes';
 import type { Direction, GameState } from './core/types';
@@ -98,6 +98,7 @@ function update() {
   if (ai) think();
 
   // AI runs never count toward the player's best score
+  if (state.score < prev.score) playHurt(); // ate poison
   if (state.score > prev.score) {
     playEat();
     if (!ai && state.score > best) ui.saveBest(modes, (best = state.score));

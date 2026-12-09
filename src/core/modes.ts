@@ -1,7 +1,13 @@
 import type { ModeSettings } from './types';
 
 // modes added later are optional, so existing callers and saved best scores keep working
-export type ModeToggles = { wrap: boolean; multiFood: boolean; speed: boolean; walls?: boolean };
+export type ModeToggles = {
+  wrap: boolean;
+  multiFood: boolean;
+  speed: boolean;
+  walls?: boolean;
+  poison?: boolean;
+};
 
 export function settingsFor(modes: ModeToggles): ModeSettings {
   return {
@@ -11,5 +17,6 @@ export function settingsFor(modes: ModeToggles): ModeSettings {
     foodCount: modes.multiFood ? 5 : 1,
     speedRamp: modes.speed,
     walls: modes.walls ?? false,
+    poison: modes.poison ?? false,
   };
 }
