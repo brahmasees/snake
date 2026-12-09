@@ -39,9 +39,15 @@ function shown(b: HTMLElement, screen: string) {
 const current = () => buttons.filter((b) => !b.hidden && shown(b, document.body.dataset.screen!));
 
 export function setScreen(screen: Screen) {
+  const from = document.body.dataset.screen;
   document.body.dataset.screen = screen;
   // in play nothing keeps focus, so Space or Enter cannot press a hidden button
   if (screen === 'play') (document.activeElement as HTMLElement | null)?.blur();
+  else if (screen === 'sizes')
+    current()
+      .find((b) => b.classList.contains('on'))!
+      .focus();
+  else if (from === 'sizes') sizeButton.focus();
   else current()[0]?.focus();
 }
 
