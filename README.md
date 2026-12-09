@@ -9,6 +9,15 @@ npm install
 npm run dev
 ```
 
+## Benchmark the AI
+
+Plays the greedy agent and any ONNX models on the same seeded games in every mode, and prints a comparison table.
+
+```sh
+npm run bench
+GAMES=20 MODELS=a.onnx,b.onnx npm run bench
+```
+
 ## Build the macOS app
 
 Requires [Rust](https://rustup.rs).

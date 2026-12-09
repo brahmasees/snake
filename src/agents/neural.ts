@@ -21,13 +21,23 @@ export function encode(state: GameState): Float32Array {
   return obs;
 }
 
-export async function createNeural(url = '/models/snake.onnx') {
-  const session = await ort.InferenceSession.create(url);
+// model is a URL in the app, or the file's bytes in Node (the benchmark)
+export async function createNeural(
+  model: string | Uint8Array = '/models/snake.onnx',
+  rand = Math.random,
+) {
+  const session = await (typeof model === 'string'
+    ? ort.InferenceSession.create(model)
+    : ort.InferenceSession.create(model));
   return async (state: GameState): Promise<Direction> => {
     const { width: w, height: h } = state.settings;
     const input = new ort.Tensor('float32', encode(state), [1, 3, h, w]);
-    const logits = (await session.run({ obs: input })).logits.data as Float32Array;
-    const action = logits.indexOf(Math.max(...logits)); // 0 left, 1 straight, 2 right
+    const logits = [...((await session.run({ obs: input })).logits.data as Float32Array)];
+    // sample from the softmax like training does; always taking the top move loops forever
+    const weights = logits.map((l) => Math.exp(l - Math.max(...logits)));
+    let r = rand() * weights.reduce((a, b) => a + b);
+    let action = 0; // 0 left, 1 straight, 2 right
+    while (action < 2 && (r -= weights[action]) > 0) action++;
     return CLOCKWISE[(CLOCKWISE.indexOf(state.dir) + action + 3) % 4]; // (action - 1) mod 4
   };
 }

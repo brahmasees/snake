@@ -10,12 +10,14 @@
     "typecheck": "tsc",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "test": "vitest run",
-    "tauri": "tauri"
+    "test": "vitest run tests",
+    "tauri": "tauri",
+    "bench": "vitest run benchmark"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@tauri-apps/cli": "^2.13.0",
+    "@types/node": "^24.19.4",
     "eslint": "^10.16.0",
     "prettier": "^3.10.2",
     "typescript": "~6.0",
