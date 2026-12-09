@@ -5,7 +5,7 @@ from pathlib import Path
 
 import torch
 import torch.nn as nn
-from stable_baselines3 import PPO
+from sb3_contrib import MaskablePPO
 
 from snake_env import SnakeEnv
 
@@ -13,7 +13,7 @@ OUT = Path(__file__).parents[1] / "public" / "models" / "snake.onnx"
 
 
 class Policy(nn.Module):
-    # obs (1, 3, H, W) -> action logits (1, 3); the game picks the argmax
+    # obs (1, 3, S, S) -> action logits (1, 3); the game masks deadly moves and samples
     def __init__(self, policy):
         super().__init__()
         self.policy = policy
@@ -42,4 +42,4 @@ if __name__ == "__main__":
     parser.add_argument("model")
     parser.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args()
-    print("wrote", export(PPO.load(args.model, device="cpu"), args.out))
+    print("wrote", export(MaskablePPO.load(args.model, device="cpu"), args.out))

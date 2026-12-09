@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from pathlib import Path
 
 from gymnasium.utils.env_checker import check_env
@@ -31,13 +32,14 @@ def test_matches_typescript_engine():
 
 def test_observation_matches_game_encoder():
     cases = json.loads(FIXTURE.read_text())
-    env = SnakeEnv()
     for expected in json.loads((FIXTURE.parent / "observations.json").read_text()):
         case = cases[expected["case"]]
         s = case["settings"]
-        state = create_game(Settings(s["width"], s["height"], s["wrap"], s["foodCount"]), case["seed"])
+        settings = Settings(s["width"], s["height"], s["wrap"], s["foodCount"])
+        state = create_game(settings, case["seed"])
         for move in case["moves"][: expected["step"] + 1]:
             state = step(state, move)
+        env = SnakeEnv(settings)  # the view depends on wrap
         env.state = state
         obs = env._obs().ravel()
         assert [[int(i), float(obs[i])] for i in obs.nonzero()[0]] == expected["nonzero"]
@@ -57,3 +59,10 @@ def test_random_play_ends_and_rewards_eating():
         if terminated or truncated:
             break
     assert terminated
+
+
+def test_mask_blocks_instant_death():
+    env = SnakeEnv()
+    env.reset(seed=0)
+    env.state = replace(env.state, snake=[(16, 7), (15, 7), (14, 7)], dir="right")
+    assert env.action_masks().tolist() == [True, False, True]

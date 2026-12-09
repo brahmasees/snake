@@ -2,6 +2,7 @@ gymnasium
 numpy
 pytest
 stable-baselines3
+sb3-contrib
 torch
 onnx
 onnxscript

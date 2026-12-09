@@ -96,7 +96,14 @@ class SnakeEnv(gym.Env):
     def __init__(self, settings=Settings()):
         self.settings = settings
         self.action_space = gym.spaces.Discrete(3)
-        self.observation_space = gym.spaces.Box(0, 1, (3, settings.height, settings.width), np.float32)
+        size = 2 * max(settings.width, settings.height) - 1  # big enough to see the whole board from any cell
+        self.observation_space = gym.spaces.Box(0, 1, (3, size, size), np.float32)
+        # board offset of every view cell for each heading; turning the view keeps the snake facing up
+        x, y = np.meshgrid(np.arange(size) - size // 2, np.arange(size) - size // 2)
+        self._offsets = {}
+        for d in CLOCKWISE:
+            self._offsets[d] = (x, y)
+            x, y = -y, x
 
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
@@ -105,9 +112,8 @@ class SnakeEnv(gym.Env):
         return self._obs(), {}
 
     def step(self, action):
-        turn = CLOCKWISE[(CLOCKWISE.index(self.state.dir) + action - 1) % 4]
         prev_score, prev_dist = self.state.score, self._food_distance()
-        self.state = step(self.state, turn)
+        self.state = step(self.state, self._turn(action))
         ate = self.state.score > prev_score
         self.since_food = 0 if ate else self.since_food + 1
         # starving counts as death so circling is not a safe dodge; a short limit keeps the penalty felt
@@ -121,18 +127,32 @@ class SnakeEnv(gym.Env):
         terminated = self.state.status != "playing" or starved
         return self._obs(), reward, terminated, False, {"score": self.state.score}
 
+    def _turn(self, action):
+        return CLOCKWISE[(CLOCKWISE.index(self.state.dir) + action - 1) % 4]
+
+    def action_masks(self):
+        # MaskablePPO never picks a move that dies at once; if every move dies, allow all
+        mask = np.array([step(self.state, self._turn(a)).status != "dead" for a in range(3)])
+        return mask if mask.any() else np.ones(3, bool)
+
     def _food_distance(self):
         hx, hy = self.state.snake[0]
         return min((abs(fx - hx) + abs(fy - hy) for fx, fy in self.state.food), default=0)
 
     def _obs(self):
-        # channels: head, body (fades toward the tail so the agent sees which cells free up first), food
-        obs = np.zeros(self.observation_space.shape, np.float32)
-        snake = self.state.snake
+        # channels: body (fades toward the tail so the agent sees which cells free up first), food, wall
+        s, snake = self.settings, self.state.snake
+        board = np.zeros((2, s.height, s.width), np.float32)
         for i, (x, y) in enumerate(snake[1:], start=1):
-            obs[1, y, x] = (len(snake) - i) / len(snake)
-        hx, hy = snake[0]
-        obs[0, hy, hx] = 1
+            board[0, y, x] = (len(snake) - i) / len(snake)
         for x, y in self.state.food:
-            obs[2, y, x] = 1
+            board[1, y, x] = 1
+        dx, dy = self._offsets[self.state.dir]
+        x, y = snake[0][0] + dx, snake[0][1] + dy
+        if s.wrap:
+            x, y = x % s.width, y % s.height
+        inside = (x >= 0) & (x < s.width) & (y >= 0) & (y < s.height)
+        obs = np.zeros(self.observation_space.shape, np.float32)
+        obs[:2, inside] = board[:, y[inside], x[inside]]
+        obs[2] = ~inside
         return obs
