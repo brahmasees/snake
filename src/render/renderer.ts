@@ -4,6 +4,7 @@ import { theme } from './theme';
 
 const STAGE = 800; // logical stage size; everything is laid out in these units
 const BOARD = { x: 60, y: 120, w: 680, h: 600 }; // the area the grid is fitted into
+const LIGHT = 3.5; // dark mode: how far the head lights up, in cells
 const INSET = 1 / 16; // the body is 7/8 of a cell wide, inset this much on each side
 const HINT = 'ARROWS / WASD MOVE · ESC PAUSE · M MUTE';
 
@@ -134,13 +135,14 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     text(String(curr.score), x0, y0 - 32, 48, 'left');
     text(`BEST ${best}`, x0 + w * cell, y0 - 32, 24, 'right');
     // active modes, shown only when on, on their own line above the score
-    const { foodCount, walls, poison, portals } = curr.settings;
+    const { foodCount, walls, poison, portals, dark } = curr.settings;
     const tags = [
       wrap && 'WRAP: ON',
       foodCount > 1 && 'MULTI: ON',
       walls && 'WALLS: ON',
       poison && 'POISON: ON',
       portals && 'PORTALS: ON',
+      dark && 'DARK: ON',
     ];
     text(tags.filter(Boolean).join(' \u00b7 '), STAGE / 2, y0 - 96, 12, 'center');
     text(HINT, STAGE / 2, y0 + h * cell + 52, 12, 'center');
@@ -179,17 +181,33 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       const s = 0.5 * (spawned ? popIn(alpha) : 1) - 0.1;
       ctx.strokeRect(p.x + 0.5 - s / 2, p.y + 0.5 - s / 2, s, s);
     }
-    ctx.fillStyle = theme.food;
-    for (const f of curr.food) {
-      const spawned = !prev.food.some((p) => p.x === f.x && p.y === f.y);
-      const s = 0.5 * (spawned ? popIn(alpha) : 1);
-      ctx.fillRect(f.x + 0.5 - s / 2, f.y + 0.5 - s / 2, s, s);
-    }
+    const drawFood = () => {
+      ctx.fillStyle = theme.food;
+      for (const f of curr.food) {
+        const spawned = !prev.food.some((p) => p.x === f.x && p.y === f.y);
+        const s = 0.5 * (spawned ? popIn(alpha) : 1);
+        ctx.fillRect(f.x + 0.5 - s / 2, f.y + 0.5 - s / 2, s, s);
+      }
+    };
+    drawFood();
     const segs = segments(prev, curr, alpha);
     const dir = DELTAS[curr.dir];
     const look = lookAt(segs[0], curr.food) ?? dir;
     const offsets = wrap ? [-1, 0, 1] : [0];
     for (const ox of offsets) for (const oy of offsets) drawSnake(segs, dir, look, ox * w, oy * h);
+    // dark mode: black out every cell beyond the light around the head; apples stay visible
+    if (dark) {
+      ctx.fillStyle = theme.bg;
+      ctx.beginPath(); // one path, so neighbouring dark cells leave no seams
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) {
+          let [dx, dy] = [Math.abs(x - segs[0].x) % w, Math.abs(y - segs[0].y) % h];
+          if (wrap) [dx, dy] = [Math.min(dx, w - dx), Math.min(dy, h - dy)];
+          if (Math.hypot(dx, dy) > LIGHT) ctx.rect(x, y, 1, 1);
+        }
+      ctx.fill();
+      drawFood();
+    }
     ctx.restore();
 
     // in the lower part of the board, clear of the snake's starting row

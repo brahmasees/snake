@@ -8,6 +8,7 @@ export type ModeToggles = {
   walls?: boolean;
   poison?: boolean;
   portals?: boolean;
+  dark?: boolean;
 };
 
 export function settingsFor(modes: ModeToggles): ModeSettings {
@@ -20,5 +21,6 @@ export function settingsFor(modes: ModeToggles): ModeSettings {
     walls: modes.walls ?? false,
     poison: modes.poison ?? false,
     portals: modes.portals ?? false,
+    dark: modes.dark ?? false,
   };
 }

@@ -11,6 +11,7 @@ export type ModeSettings = {
   walls: boolean;
   poison: boolean;
   portals: boolean;
+  dark: boolean; // drawing only: the rules do not change
 };
 
 export type GameState = {

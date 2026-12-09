@@ -23,6 +23,7 @@ export function readModes(): ModeToggles {
     walls: on('walls'),
     poison: on('poison'),
     portals: on('portals'),
+    dark: on('dark'),
   };
 }
 
@@ -85,7 +86,7 @@ export function shake() {
 }
 
 // newer modes are appended only when on, so best scores saved before they existed still load
-const NEWER = ['walls', 'poison', 'portals'] as const;
+const NEWER = ['walls', 'poison', 'portals', 'dark'] as const;
 const bestKey = (m: ModeToggles) =>
   `best:${m.wrap}:${m.multiFood}:${m.speed}` + NEWER.map((k) => (m[k] ? `:${k}` : '')).join('');
 export const loadBest = (m: ModeToggles) => Number(localStorage.getItem(bestKey(m))) || 0;
