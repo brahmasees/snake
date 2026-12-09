@@ -40,5 +40,6 @@ def export(model, out=OUT):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("model")
+    parser.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args()
-    print("wrote", export(PPO.load(args.model, device="cpu")))
+    print("wrote", export(PPO.load(args.model, device="cpu"), args.out))
