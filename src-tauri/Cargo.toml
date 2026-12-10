@@ -3,7 +3,7 @@ name = "snake"
 version = "0.1.0"
 description = "Snake game"
 license = "MIT"
-repository = "https://github.com/brahmasees/snake-game"
+repository = "https://github.com/brahmasees/snake"
 edition = "2024"
 rust-version = "1.92"
 

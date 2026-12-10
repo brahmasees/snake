@@ -5,7 +5,7 @@
 <p><b>A smooth arcade snake game with eight combinable modes<br>and two AIs that play it for you.</b></p>
 
 <p>
-  <a href="https://github.com/brahmasees/snake-game/actions/workflows/ci.yml"><img src="https://github.com/brahmasees/snake-game/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/brahmasees/snake/actions/workflows/ci.yml"><img src="https://github.com/brahmasees/snake/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/macOS-Apple%20Silicon-000?logo=apple&logoColor=white" alt="macOS">
   <img src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white" alt="TypeScript">
   <img src="https://img.shields.io/badge/Tauri-24C8D8?logo=tauri&logoColor=white" alt="Tauri">
@@ -13,7 +13,7 @@
   <img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="MIT license">
 </p>
 
-<a href="https://github.com/brahmasees/snake-game/releases/latest"><img src="https://img.shields.io/badge/Download%20for%20Mac-.dmg-000?style=for-the-badge&logo=apple&logoColor=white" alt="Download for Mac"></a>
+<a href="https://github.com/brahmasees/snake/releases/latest"><img src="https://img.shields.io/badge/Download%20for%20Mac-.dmg-000?style=for-the-badge&logo=apple&logoColor=white" alt="Download for Mac"></a>
 
 <br><br>
 
@@ -33,7 +33,7 @@
 
 ## Download
 
-Grab the `.dmg` from the [latest release](https://github.com/brahmasees/snake-game/releases/latest) (macOS, Apple Silicon). The app is not signed, so on first launch right-click it and choose **Open**.
+Grab the `.dmg` from the [latest release](https://github.com/brahmasees/snake/releases/latest) (macOS, Apple Silicon). The app is not signed, so on first launch right-click it and choose **Open**.
 
 ## How to play
 
