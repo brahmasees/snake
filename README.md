@@ -1,8 +1,35 @@
-# Snake
+<div align="center">
 
-A smooth, modern take on the classic snake game, with combinable modes and two self-playing AIs: a search algorithm and a neural network trained with reinforcement learning. Built with TypeScript and HTML Canvas, packaged for macOS with Tauri.
+<h1>S N A K E</h1>
 
-![The greedy AI playing](media/demo.gif)
+<p><b>A smooth arcade snake game with eight combinable modes<br>and two AIs that play it for you.</b></p>
+
+<p>
+  <a href="https://github.com/brahmasees/snake-game/actions/workflows/ci.yml"><img src="https://github.com/brahmasees/snake-game/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/macOS-Apple%20Silicon-000?logo=apple&logoColor=white" alt="macOS">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Tauri-24C8D8?logo=tauri&logoColor=white" alt="Tauri">
+  <img src="https://img.shields.io/badge/PyTorch-PPO-EE4C2C?logo=pytorch&logoColor=white" alt="PyTorch">
+  <img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="MIT license">
+</p>
+
+<a href="https://github.com/brahmasees/snake-game/releases/latest"><img src="https://img.shields.io/badge/Download%20for%20Mac-.dmg-000?style=for-the-badge&logo=apple&logoColor=white" alt="Download for Mac"></a>
+
+<br><br>
+
+<img src="media/demo.gif" width="440" alt="The greedy AI playing">
+
+<p>
+  <a href="#how-to-play">How to play</a> ·
+  <a href="#the-two-ais">The two AIs</a> ·
+  <a href="#results">Results</a> ·
+  <a href="#train-your-own-model">Train your own</a> ·
+  <a href="#build-the-macos-app">Build</a>
+</p>
+
+</div>
+
+<br>
 
 ## Download
 
